@@ -1,0 +1,74 @@
+# One entry per policy: the Falco rules it ports, how close it comes, and what to expect from the trigger.
+# coverage: full (same condition), partial (narrower or different), wider (fires on more), none (not a port).
+# fires: Falco rules of the default ruleset that the trigger sets off; empty when Falco does not load the rule.
+# file: where the rule lives in falcosecurity/rules at the release named in upstream.lock.json.
+terminal-shell-in-container:
+  falco: {Terminal shell in container: rules/falco_rules.yaml}
+  coverage: partial
+  why: No selector reads the TTY, so it also reports kubectl exec without -t and shell entrypoints.
+  fires: [Terminal shell in container]
+read-sensitive-file:
+  falco: {Read sensitive file untrusted: rules/falco_rules.yaml}
+  coverage: partial
+  why: Containers only, any open and not only for reading, and a shorter list of trusted programs.
+  fires: [Read sensitive file untrusted]
+drop-and-execute:
+  falco: {Drop and execute new binary in container: rules/falco_rules.yaml}
+  coverage: partial
+  why: Falco knows the binary is not part of the image (overlay upper layer). Tetragon sees only the path, so this matches the usual writable directories.
+  fires: [Drop and execute new binary in container]
+execution-from-dev-shm:
+  falco: {Execution from /dev/shm: rules/falco_rules.yaml}
+  coverage: partial
+  why: Misses a script handed to an interpreter (sh /dev/shm/x.sh), which Falco finds in the arguments.
+  fires: [Execution from /dev/shm]
+fileless-execution-memfd:
+  falco: {Fileless execution via memfd_create: rules/falco_rules.yaml}
+  coverage: partial
+  why: Tetragon gives a memfd an empty path, so this matches any program run through a file descriptor.
+  fires: [Fileless execution via memfd_create]
+ptrace-attach:
+  falco: {PTRACE attached to process: rules/falco_rules.yaml, PTRACE anti-debug attempt: rules/falco_rules.yaml}
+  coverage: full
+  why: The same ptrace requests.
+  fires: [PTRACE attached to process, PTRACE anti-debug attempt]
+kernel-module-load:
+  falco: {Linux Kernel Module Injection Detected: rules/falco_rules.yaml}
+  coverage: wider
+  why: Reports every attempt. Falco reports only callers that hold CAP_SYS_MODULE, which the trigger pod does not.
+  fires: []
+packet-socket-in-container:
+  falco: {Packet socket created in container: rules/falco_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: [Packet socket created in container]
+write-below-etc:
+  falco: {Write below etc: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: Containers only. Sees write(), not an open for writing that writes nothing. Shorter list of trusted programs.
+  fires: []
+write-below-binary-dir:
+  falco: {Write below binary dir: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: As write-below-etc. Also covers /usr/local, which Falco's list leaves out.
+  fires: []
+outbound-connection-not-allowlisted:
+  falco: {Unexpected outbound connection destination: archive/falco-deprecated_rules.yaml}
+  coverage: partial
+  why: TCP only, and no allowlist by domain name. A template to fill in, like the Falco rule, which Falco has since retired.
+  fires: []
+setuid-to-root:
+  falco: {Non sudo setuid: rules/falco-incubating_rules.yaml}
+  coverage: partial
+  why: Containers only, and only calls asking for uid 0 without CAP_SETUID. Falco reports a setuid to any user by a non-root process.
+  fires: []
+crypto-miner:
+  falco: {Known Cryptominer Process Executed: rules/falco-sandbox_rules.yaml, Detect outbound connections to common miner pool ports: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: Fewer names and ports than Falco, and it does not check that the destination is a known pool.
+  fires: [Drop and execute new binary in container]
+serviceaccount-token-read:
+  falco: {}
+  coverage: none
+  why: No Falco rule reads the token file. Added because it is what an attacker in a pod takes first.
+  fires: []

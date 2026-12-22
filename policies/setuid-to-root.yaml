@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Non sudo setuid" (falco-incubating_rules.yaml, not loaded by default, falcosecurity/rules, Apache-2.0).
+# The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
+# (see ../NOTICE). Coverage against the Falco rule: partial. Falco reports a setuid to any user by a non-root process; this reports a setuid-family call asking for uid 0 by a process
+# without CAP_SETUID, in containers only (on the host, systemd-executor makes such calls for every unit it starts);
+# exec of a setuid-root binary is visible in Tetragon's exec event (binary_properties.setuid) instead.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: setuid-to-root
+spec:
+  kprobes:
+    - call: sys_setuid
+      syscall: true
+      message: "Unprivileged process asked for uid 0"
+      tags: ["falco-port", "mitre_privilege_escalation", "T1548.001"]
+      args:
+        - index: 0
+          type: int
+      selectors:
+        - matchNamespaces:
+            - namespace: Pid
+              operator: NotIn
+              values: [host_ns]
+          matchArgs:
+            - index: 0
+              operator: Equal
+              values: ["0"]
+          matchCapabilities:
+            - type: Effective
+              operator: NotIn
+              values: ["CAP_SETUID"]
+          # Falco itself (uid 0 without CAP_SETUID, least-privileged mode) calls setresuid(-1, 0, -1), a no-op,
+          # about six times a minute on three nodes. The selectors cannot read the caller's uid,
+          # so such no-op calls by root are matched too and known ones are excluded by name.
+          matchBinaries:
+            - operator: NotPostfix
+              values: ["/falco"]
+          matchActions:
+            - action: Post
+    - call: sys_setreuid
+      syscall: true
+      message: "Unprivileged process asked for uid 0"
+      tags: ["falco-port", "mitre_privilege_escalation", "T1548.001"]
+      args:
+        - index: 0
+          type: int
+        - index: 1
+          type: int
+      selectors:
+        - matchNamespaces:
+            - namespace: Pid
+              operator: NotIn
+              values: [host_ns]
+          matchArgs:
+            - index: 1
+              operator: Equal
+              values: ["0"]
+          matchCapabilities:
+            - type: Effective
+              operator: NotIn
+              values: ["CAP_SETUID"]
+          matchBinaries:
+            - operator: NotPostfix
+              values: ["/falco"]
+          matchActions:
+            - action: Post
+    - call: sys_setresuid
+      syscall: true
+      message: "Unprivileged process asked for uid 0"
+      tags: ["falco-port", "mitre_privilege_escalation", "T1548.001"]
+      args:
+        - index: 0
+          type: int
+        - index: 1
+          type: int
+      selectors:
+        - matchNamespaces:
+            - namespace: Pid
+              operator: NotIn
+              values: [host_ns]
+          matchArgs:
+            - index: 1
+              operator: Equal
+              values: ["0"]
+          matchCapabilities:
+            - type: Effective
+              operator: NotIn
+              values: ["CAP_SETUID"]
+          matchBinaries:
+            - operator: NotPostfix
+              values: ["/falco"]
+          matchActions:
+            - action: Post

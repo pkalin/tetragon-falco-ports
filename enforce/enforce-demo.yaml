@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+# Enforcement demo: the same selectors as read-sensitive-file and ptrace-attach, with an action that stops the
+# call, limited to the trigger namespace. Tried once on the test cluster to show that enforcement works on these hooks; not part
+# of the ported set.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicyNamespaced
+metadata:
+  name: enforce-demo
+  namespace: sectest-tetragon
+spec:
+  kprobes:
+    # Kill the process that opens /etc/shadow (the open never returns to it).
+    - call: security_file_open
+      syscall: false
+      args:
+        - index: 0
+          type: file
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Prefix
+              values: ["/etc/shadow"]
+          matchActions:
+            - action: Sigkill
+    # Make ptrace(PTRACE_ATTACH) fail with EPERM (-1) without killing the caller.
+    - call: sys_ptrace
+      syscall: true
+      args:
+        - index: 0
+          type: int64
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Equal
+              values: ["16"]
+          matchActions:
+            - action: Override
+              argError: -1

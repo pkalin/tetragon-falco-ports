@@ -1,0 +1,65 @@
+{
+  "ref": "falco-rules-5.2.0",
+  "rules": {
+    "Detect outbound connections to common miner pool ports": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "f82d1007e65919e7dae4e72a9f30f1bc95ea97b7bedaf25ca9db32f53b27a1c4"
+    },
+    "Drop and execute new binary in container": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "9cefdc7b6cb0d66da37b3477e88d0184fd97e57c4b97b368aea3af408d08e170"
+    },
+    "Execution from /dev/shm": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "40706a505256f4653fc5b97665e4cf2a1a855c491b2ada83601bb65fa0a971f3"
+    },
+    "Fileless execution via memfd_create": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "2241aa043f0e1314b5337557974919aba0632366d6e910feec2250b5f56b8f9b"
+    },
+    "Known Cryptominer Process Executed": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "1077cc3f64649ea433abba458c40503396e186e0f580e09b780031a2f253bdc5"
+    },
+    "Linux Kernel Module Injection Detected": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "f3b703f5323c8650f8bbe29be396f92dd893a8a3e54eaf634832933f8d17fa0a"
+    },
+    "Non sudo setuid": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "4c393b067038dae89c81198f192ea27f6880efeada4659d400b543d709ec6a68"
+    },
+    "PTRACE anti-debug attempt": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "a39723f6f146ffb48c0001b4bb79014cf1324ee4edbdd4ea7f94f4049e85008c"
+    },
+    "PTRACE attached to process": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "717dc39b3c1754b376558889e832ddd5285e8c94ab400c7302413e3b4b9165ae"
+    },
+    "Packet socket created in container": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "7328c920bcaa9abe12ac31102e894c1f05524b3d4d2275d405585fea95b41d15"
+    },
+    "Read sensitive file untrusted": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "6464b197453ecc3b783cf69ca75e10e38406207e366afda1d19b1f27e88d8ea7"
+    },
+    "Terminal shell in container": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "e395c7ffad9b453aeec1ec521131838e4094c2567e1bd6928547fb8736b08ef6"
+    },
+    "Unexpected outbound connection destination": {
+      "file": "archive/falco-deprecated_rules.yaml",
+      "sha256": "5d6a847678a1ab138e8ff91051e8f78ea3eea510b8f63a859c822031c71cc66a"
+    },
+    "Write below binary dir": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "cd5621bbb40f59a72b695fa8067f63335686443e8eec218fd772573ab640b93c"
+    },
+    "Write below etc": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "8a88560ccb01d0a63539b4627bb8c479be10346840558e72d593e2d9cad77a65"
+    }
+  }
+}

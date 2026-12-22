@@ -1,0 +1,15 @@
+trigger	trigger_output	tetragon_own_policy_events	tetragon_sample	tetragon_other_policies	falco_expected_rule	falco_expected_rule_events	falco_all_rules
+crypto-miner	connect timed out	2	tcp_connect /usr/local/bin/python3 sock_arg=203.0.113.10:3333	drop-and-execute 1, outbound-connection-not-allowlisted 1, terminal-shell-in-container 1	(none in default ruleset)	0	Drop and execute new binary in container 1
+drop-and-execute		1	security_bprm_check /usr/bin/sh linux_binprm_arg=/tmp/tg-true	terminal-shell-in-container 1	Drop and execute new binary in container	1	Drop and execute new binary in container 1
+execution-from-dev-shm		1	security_bprm_check /usr/bin/sh linux_binprm_arg=/dev/shm/tg-true	terminal-shell-in-container 1	Execution from /dev/shm	1	Execution from /dev/shm 1
+fileless-execution-memfd	memfd-ok	1	__x64_sys_execveat /usr/local/bin/python3 int_arg=3 int_arg=4096		Fileless execution via memfd_create	1	Fileless execution via memfd_create 1
+kernel-module-load	finit_module -1 Operation not permitted	1	__x64_sys_finit_module /usr/local/bin/python3		Linux Kernel Module Injection Detected	0	
+outbound-connection-not-allowlisted	connect timed out	1	tcp_connect /usr/local/bin/python3 sock_arg=203.0.113.10:4444		(none in default ruleset)	0	
+packet-socket-in-container	packet-ok	1	__x64_sys_socket /usr/local/bin/python3 int_arg=17		Packet socket created in container	1	Packet socket created in container 1
+ptrace-attach	attach 0 0 | traceme 0 0	2	__x64_sys_ptrace /usr/local/bin/python3 long_arg=0		PTRACE attached to process	1	PTRACE anti-debug attempt 1, PTRACE attached to process 1
+read-sensitive-file		2	security_file_open /usr/bin/cat file_arg=/etc/shadow	terminal-shell-in-container 1	Read sensitive file untrusted	1	Read sensitive file untrusted 1
+serviceaccount-token-read		1	security_file_open /usr/bin/cat file_arg=/run/secrets/kubernetes.io/serviceaccount/..2026_12_20_02_47_36.150129698/token	terminal-shell-in-container 1	(none in default ruleset)	0	
+setuid-to-root	setuid [Errno 1] Operation not permitted	1	__x64_sys_setuid /usr/local/bin/python3 int_arg=0		(none in default ruleset)	0	
+terminal-shell-in-container	^Dshell-ok	1	process_tracepoint /usr/bin/sh long_arg=59		Terminal shell in container	1	Terminal shell in container 1
+write-below-binary-dir		1	security_file_permission /usr/bin/sh file_arg=/usr/local/bin/tg-marker int_arg=2	terminal-shell-in-container 1	(none in default ruleset)	0	
+write-below-etc		1	security_file_permission /usr/bin/sh file_arg=/etc/tg-marker int_arg=2	terminal-shell-in-container 1	(none in default ruleset)	0	

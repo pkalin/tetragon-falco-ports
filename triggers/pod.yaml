@@ -1,0 +1,31 @@
+# The trigger pod: every trigger runs inside it through kubectl exec. Pod Security baseline (root, the default
+# capabilities, no privilege), so each event comes from an ordinary container and nothing reaches the node.
+# Python makes the system calls a shell cannot (ptrace, finit_module, memfd_create, setuid, AF_PACKET).
+# Keep this namespace out of paging: three triggers fire Falco rules of priority Critical.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sectest-tetragon
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: trigger
+  namespace: sectest-tetragon
+  labels:
+    app.kubernetes.io/name: falco-ports-trigger
+spec:
+  automountServiceAccountToken: true
+  terminationGracePeriodSeconds: 1
+  containers:
+    - name: trigger
+      image: docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+      command: ["sleep", "infinity"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 256Mi

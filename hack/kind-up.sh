@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# A kind cluster with Falco, Tetragon, the policies and the trigger pod. Needs kind, helm and kubectl, and a Linux
+# kernel with BTF. Versions come from hack/versions.env; LATEST=1 takes the newest charts instead.
+# Remove it with: kind delete cluster --name falco-ports
+set -euo pipefail
+cd "$(dirname "$0")/.."
+# shellcheck source=versions.env
+. hack/versions.env
+ctx=kind-falco-ports
+tetragon=(--version "$TETRAGON_CHART") falco=(--version "$FALCO_CHART")
+if [ "${LATEST:-}" = 1 ]; then tetragon=() falco=(); fi
+
+# Tetragon reads the host's /proc, not the one of the kind node.
+kind create cluster --name falco-ports --image "$KIND_NODE_IMAGE" --config - <<'YAML'
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraMounts:
+      - hostPath: /proc
+        containerPath: /procHost
+YAML
+
+helm upgrade --install tetragon tetragon --repo https://helm.cilium.io "${tetragon[@]}" \
+  --kube-context "$ctx" -n kube-system --wait --timeout 5m \
+  --set tetragon.hostProcPath=/procHost --set tetragon.enableProcessCred=true \
+  --set-string tetragon.extraArgs.parents-map-enabled=true
+helm upgrade --install falco falco --repo https://falcosecurity.github.io/charts "${falco[@]}" \
+  --kube-context "$ctx" -n falco --create-namespace --wait --timeout 5m \
+  --set driver.kind=modern_ebpf --set tty=true --set falco.json_output=true
+
+kubectl --context "$ctx" apply -f policies/ -f triggers/pod.yaml
+kubectl --context "$ctx" -n sectest-tetragon wait --for=condition=Ready pod/trigger --timeout=3m
+# Every policy must be loaded in the kernel, not just accepted by the API server.
+for _ in $(seq 30); do
+  list=$(kubectl --context "$ctx" -n kube-system exec ds/tetragon -c tetragon -- tetra tracingpolicy list)
+  [ "$(grep -c ' enabled ' <<< "$list")" -lt "$(find policies -name '*.yaml' | wc -l)" ] || exit 0
+  sleep 2
+done
+printf 'not every policy is enabled:\n%s\n' "$list" >&2
+exit 1

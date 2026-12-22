@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Check the repository without a cluster. Needs PyYAML.
+
+  tools/check                  policies, triggers, ports.yaml and docs/coverage.md agree
+  tools/check --write          also rewrite docs/coverage.md from ports.yaml
+  tools/check --upstream DIR   compare the ported Falco rules in DIR (a falcosecurity/rules checkout) with
+                               upstream.lock.json, including the macros and lists they use
+  tools/check --upstream DIR --lock REF   rewrite upstream.lock.json; REF is the release or commit DIR is at
+"""
+import argparse
+import hashlib
+import json
+import pathlib
+import re
+import sys
+
+import yaml
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+LOCK = ROOT / "upstream.lock.json"
+TABLE = ROOT / "docs" / "coverage.md"
+
+
+class UniqueKeys(yaml.SafeLoader):
+    """PyYAML silently keeps the last of two equal keys, which would drop a selector."""
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key, _ in node.value:
+            if key.value in seen:
+                raise yaml.constructor.ConstructorError(None, None, f"duplicate key {key.value!r}", key.start_mark)
+            seen.add(key.value)
+        return super().construct_mapping(node, deep)
+
+
+def load(path):
+    return yaml.load(path.read_text(), UniqueKeys)
+
+
+def table(ports):
+    out = ["# Coverage", "", "Generated from ports.yaml by `tools/check --write`.", "",
+           "| Policy | Falco rule | Ruleset | Coverage | Why |", "| --- | --- | --- | --- | --- |"]
+    for name, p in ports.items():
+        rules = "<br>".join(p["falco"]) or "none"
+        files = "<br>".join(dict.fromkeys(pathlib.Path(f).stem for f in p["falco"].values())) or "-"
+        out.append(f"| [`{name}`](../policies/{name}.yaml) | {rules} | {files} | {p['coverage']} | {p['why']} |")
+    return "\n".join(out) + "\n"
+
+
+def check_repo(ports, write):
+    errors = []
+    policies = {p.stem for p in (ROOT / "policies").glob("*.yaml")}
+    triggers = {p.stem for p in (ROOT / "triggers").glob("*.sh")} - {"lib"}
+    for what, names in (("policy", policies), ("trigger", triggers)):
+        errors += [f"{n}: no {what}" for n in sorted(set(ports) - names)]
+        errors += [f"{n}: {what} without an entry in ports.yaml" for n in sorted(names - set(ports))]
+    for name in sorted(policies):
+        try:
+            doc = load(ROOT / "policies" / f"{name}.yaml")
+        except yaml.YAMLError as e:
+            errors.append(f"{name}: {e}")
+            continue
+        if doc["kind"] != "TracingPolicy" or doc["metadata"]["name"] != name:
+            errors.append(f"{name}: want a TracingPolicy with the name of its file")
+        for hook in [h for k in ("kprobes", "tracepoints", "lsmhooks") for h in doc["spec"].get(k, [])]:
+            for sel in hook.get("selectors", []):
+                if [a["action"] for a in sel.get("matchActions", [])] != ["Post"]:
+                    errors.append(f"{name}: a ported policy only posts events")
+    for name, p in ports.items():
+        if p["coverage"] not in ("full", "partial", "wider", "none") or not p["why"]:
+            errors.append(f"{name}: bad coverage or no reason")
+    want = table(ports)
+    if write:
+        TABLE.write_text(want)
+    elif not TABLE.exists() or TABLE.read_text() != want:
+        errors.append("docs/coverage.md is out of date: run tools/check --write")
+    return errors
+
+
+def definitions(path):
+    """Rules, macros and lists of one Falco rules file, as {name: value}."""
+    rules, parts = {}, {}
+    for item in yaml.safe_load(path.read_text()):
+        if "rule" in item:
+            rules[item["rule"]] = item
+        elif "macro" in item:
+            parts[item["macro"]] = item["condition"]
+        elif "list" in item:
+            parts[item["list"]] = " ".join(map(str, item["items"]))
+    return rules, parts
+
+
+def digest(rule, parts):
+    """Hash a rule's condition with every macro and list it reaches, so a change in any of them shows."""
+    used, todo = {}, [rule["condition"]]
+    while todo:
+        for word in re.findall(r"[A-Za-z_][\w.-]*", todo.pop()):
+            if word in parts and word not in used:
+                used[word] = " ".join(parts[word].split())
+                todo.append(parts[word])
+    body = json.dumps([" ".join(rule["condition"].split()), sorted(used.items())])
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
+def upstream(ports, folder):
+    found, errors, cache = {}, [], {}
+    for name, p in ports.items():
+        for rule, file in p["falco"].items():
+            if file not in cache:
+                cache[file] = definitions(folder / file) if (folder / file).exists() else ({}, {})
+            rules, parts = cache[file]
+            if rule in rules:
+                found[rule] = {"file": file, "sha256": digest(rules[rule], parts)}
+            else:
+                errors.append(f"{name}: Falco rule {rule!r} is not in {file}")
+    return found, errors
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--write", action="store_true")
+    ap.add_argument("--upstream", type=pathlib.Path)
+    ap.add_argument("--lock", metavar="REF")
+    a = ap.parse_args()
+    ports = load(ROOT / "ports.yaml")
+    errors = check_repo(ports, a.write)
+    if a.upstream:
+        found, missing = upstream(ports, a.upstream)
+        errors += missing
+        if a.lock and not missing:
+            LOCK.write_text(json.dumps({"ref": a.lock, "rules": found}, indent=2, sort_keys=True) + "\n")
+        elif not a.lock:
+            lock = json.loads(LOCK.read_text())
+            errors += [f"Falco rule {r!r} changed since {lock['ref']}: review the port, then run --lock"
+                       for r in sorted(found) if lock["rules"].get(r) != found[r]]
+    for e in errors:
+        print(f"error: {e}", file=sys.stderr)
+    return bool(errors)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

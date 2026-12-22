@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Run the triggers one by one and check that Tetragon, and Falco where it has the rule, reported each. Needs PyYAML.
+
+Events are read from the agents' own logs with kubectl, so no log store is needed. A trigger passes when its own
+policy reported it and every Falco rule listed under "fires" in ports.yaml fired. Exit code 1 if any fails.
+
+The policies (policies/) and the trigger pod (triggers/pod.yaml) must be applied. Falco must write JSON to stdout.
+
+  tools/run-triggers [--context CTX] [--only name,name] [--no-falco] [--out results/run.tsv]
+"""
+import argparse
+import datetime
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
+
+import yaml
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+COLUMNS = ["trigger", "result", "tetragon_own_policy", "tetragon_other_policies", "falco_rules", "missing"]
+
+
+def json_lines(kubectl, target, since):
+    """The JSON log lines of one agent, from every node, since a time."""
+    ns, selector, container = target
+    cmd = kubectl + ["-n", ns, "logs", "-l", selector, "-c", container, f"--since-time={since}", "--tail=-1",
+                     "--max-log-requests=100"]
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    if r.returncode:
+        sys.exit(f"cannot read the logs of {selector} in {ns}: {r.stderr.strip()}")
+    for line in r.stdout.splitlines():
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(event, dict):
+            yield event
+
+
+def agent(target):
+    """Split NAMESPACE/SELECTOR/CONTAINER. The selector holds a slash itself (app.kubernetes.io/name)."""
+    ns, rest = target.split("/", 1)
+    selector, container = rest.rsplit("/", 1)
+    return ns, selector, container
+
+
+def tetragon_policies(events, ns, pod):
+    count = {}
+    for event in events:
+        for kind, body in event.items():
+            if not kind.startswith("process_") or "policy_name" not in body:
+                continue
+            p = body.get("process", {}).get("pod", {})
+            if (p.get("namespace"), p.get("name")) == (ns, pod):
+                count[body["policy_name"]] = count.get(body["policy_name"], 0) + 1
+    return count
+
+
+def falco_rules(events, ns, pod):
+    count = {}
+    for event in events:
+        f = event.get("output_fields") or {}
+        if "rule" in event and (f.get("k8s.ns.name"), f.get("k8s.pod.name")) == (ns, pod):
+            count[event["rule"]] = count.get(event["rule"], 0) + 1
+    return count
+
+
+def show(count):
+    return ", ".join(f"{k} {v}" for k, v in sorted(count.items()))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--context", default="")
+    ap.add_argument("--namespace", default="sectest-tetragon")
+    ap.add_argument("--pod", default="trigger")
+    ap.add_argument("--tetragon", default="kube-system/app.kubernetes.io/name=tetragon/export-stdout",
+                    metavar="NAMESPACE/SELECTOR/CONTAINER")
+    ap.add_argument("--falco", default="falco/app.kubernetes.io/name=falco/falco",
+                    metavar="NAMESPACE/SELECTOR/CONTAINER")
+    ap.add_argument("--no-falco", action="store_true")
+    ap.add_argument("--settle", type=int, default=10, help="seconds to wait for the events of a trigger")
+    ap.add_argument("--only", default="")
+    ap.add_argument("--out", default="")
+    a = ap.parse_args()
+
+    ports = yaml.safe_load((ROOT / "ports.yaml").read_text())
+    names = a.only.split(",") if a.only else sorted(ports)
+    unknown = set(names) - set(ports)
+    if unknown:
+        sys.exit(f"unknown trigger: {', '.join(sorted(unknown))}")
+    kubectl = ["kubectl"] + (["--context", a.context] if a.context else [])
+    env = dict(os.environ, KUBECTL=" ".join(kubectl), NS=a.namespace, POD=a.pod)
+
+    rows = []
+    for name in names:
+        # --since-time has a resolution of one second, so start in a new one.
+        time.sleep(1.1)
+        since = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        subprocess.run(["sh", str(ROOT / "triggers" / f"{name}.sh")], env=env, stdout=subprocess.DEVNULL,
+                       stdin=subprocess.DEVNULL, timeout=120)
+        time.sleep(a.settle)
+        tetragon = tetragon_policies(json_lines(kubectl, agent(a.tetragon), since), a.namespace, a.pod)
+        falco = {} if a.no_falco else falco_rules(json_lines(kubectl, agent(a.falco), since), a.namespace, a.pod)
+        missing = [] if name in tetragon else [f"policy {name}"]
+        if not a.no_falco:
+            missing += [f"Falco rule {r}" for r in ports[name]["fires"] if r not in falco]
+        rows.append([name, "fail" if missing else "pass", str(tetragon.pop(name, 0)), show(tetragon), show(falco),
+                     ", ".join(missing)])
+        print("  ".join(c for c in (rows[-1][1], name, rows[-1][5]) if c), flush=True)
+    if a.out:
+        pathlib.Path(a.out).write_text("".join("\t".join(r) + "\n" for r in [COLUMNS] + rows))
+    failed = sum(r[1] == "fail" for r in rows)
+    print(f"{len(rows) - failed} of {len(rows)} passed")
+    return bool(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

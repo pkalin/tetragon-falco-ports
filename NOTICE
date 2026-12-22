@@ -1,0 +1,14 @@
+tetragon-falco-ports
+
+The policies in policies/ re-express rules of the Falco rulesets as Tetragon TracingPolicies. They are written for
+Tetragon, not copied, but take rule names, descriptions, MITRE ATT&CK tags and lists of values (shells, sensitive
+files, binary directories, package managers, ptrace requests) from:
+
+  falcosecurity/rules
+  Copyright (C) 2025 The Falco Authors
+  Licensed under the Apache License, Version 2.0
+  https://github.com/falcosecurity/rules
+
+ports.yaml names the rule and file behind each policy, and upstream.lock.json the release they were compared with.
+
+This project is not affiliated with the Falco or Cilium projects.
