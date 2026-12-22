@@ -1,0 +1,18 @@
+policy	case	result	tetragon_own_policy	tetragon_other_policies	falco_rules	problem
+base64-decode-in-container	trigger	pass	2		Decoding Payload in Container 3	
+base64-decode-in-container	negative	pass	0			
+base64-decode-in-container	miss	pass	0		Decoding Payload in Container 2	
+find-aws-credentials	trigger	pass	2		Find AWS Credentials 2	
+find-aws-credentials	negative	pass	0			
+find-aws-credentials	miss	pass	0		Find AWS Credentials 1	
+interactive-reconnaissance	trigger	pass	1		Basic Interactive Reconnaissance 1	
+interactive-reconnaissance	negative	pass	0			
+search-private-keys	trigger	pass	2		Search Private Keys or Passwords 2	
+search-private-keys	negative	pass	0			
+search-private-keys	miss	pass	0		Search Private Keys or Passwords 1	
+stratum-command-line	trigger	pass	1		Detect crypto miners using the Stratum protocol 2	
+stratum-command-line	negative	pass	0			
+stratum-command-line	miss	pass	0		Detect crypto miners using the Stratum protocol 2	
+web-server-reverse-shell	trigger	pass	5		Container Drift Detected (open+create) 1, Drop and execute new binary in container 17, Reverse Shell from Web Server 19, Run shell untrusted 4, Web Server Spawned Shell 4, Web Server Spawned Suspicious Child Process 1, Write below monitored dir 1	
+web-server-reverse-shell	negative	pass	0		Container Drift Detected (open+create) 1, Drop and execute new binary in container 5, Run shell untrusted 1, Web Server Spawned Shell 1, Write below monitored dir 1	
+web-server-reverse-shell	miss	pass	0		Container Drift Detected (open+create) 1, Drop and execute new binary in container 5, Reverse Shell from Web Server 5, Run shell untrusted 1, Web Server Spawned Shell 1, Write below monitored dir 1	
