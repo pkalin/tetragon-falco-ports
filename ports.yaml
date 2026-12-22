@@ -4,7 +4,6 @@
 # fires: Falco rules of the default ruleset that the trigger sets off.
 # fires_all: the same with all three rulesets loaded, where that is not every rule named under falco.
 # file: where the rule lives in falcosecurity/rules at the release named in upstream.lock.json.
-# Rules without a policy are in backlog.yaml.
 terminal-shell-in-container:
   batch: spike
   falco: {Terminal shell in container: rules/falco_rules.yaml}

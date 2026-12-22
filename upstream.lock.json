@@ -9,29 +9,105 @@
       "file": "rules/falco-incubating_rules.yaml",
       "sha256": "bdff5369b52374ff2afd93b33af76d5c171f8830b2ecfeae4bc3633fb9eb92c3"
     },
+    "Backdoored library loaded into SSHD (CVE-2024-3094)": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "91334e937752d0a21596e33eff17860d3c29984afe927ce7b0d5854319bedc37"
+    },
+    "Basic Interactive Reconnaissance": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "70fc4e9b192e316de360282168a270c23c5533c0a53e606b53e9d55e7306c869"
+    },
     "Change namespace privileges via unshare": {
       "file": "rules/falco-incubating_rules.yaml",
       "sha256": "a5b13c30dfc44d9e269776aed130d439aeca6bba9304c4c4e516b34f88713430"
+    },
+    "Change thread namespace": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "712f2818984f300c4935052048bc03edd8794e892f33d0b0191cad741627aa7c"
+    },
+    "Clear Log Activities": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "2e8d515ebcfd4367a843d79a7e6462348f0b166930a32c1b33ad0af47baba5f8"
     },
     "Contact EC2 Instance Metadata Service From Container": {
       "file": "rules/falco-incubating_rules.yaml",
       "sha256": "371071088b5056012e991041776a173cd9bf955b7da5ddf43fce677c5991b1c2"
     },
+    "Contact K8S API Server From Container": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "5f6e1d03f94b1c3c6c38bbc138b0dc42a96ef256c738bdc05f04f7d481510ae6"
+    },
     "Contact cloud metadata service from container": {
       "file": "rules/falco-incubating_rules.yaml",
       "sha256": "7b83570fc16113c030e0af83d40c8d0281543c385162d9de9b65e685a22a0d3a"
+    },
+    "Container Access to Host Sensitive Paths": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "2cc52466cd1a1ee5f21f4cb21c24336da299769d042a98a33b8fd45b0bd369bc"
+    },
+    "Container Accessing GPU Device": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "28837ace58b9c641a0b1dfafed4479a57747ebd71793423e9b1f60ec12ca0917"
+    },
+    "Container Drift Detected (chmod)": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "18785873a4998d0d018709cc157d7f3133f171a2c412ba1e6387104ec050b9eb"
+    },
+    "Container Drift Detected (open+create)": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "d4379c916bfe7bd408aaf54bb48e0aede917a695f7707029ec86aee8d2c80f1b"
+    },
+    "Container Run as Root User": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "41deb20790436120fb9f6b8574bdc47bd28dd396cf9bc1e90ba2f5efdad69ca1"
     },
     "Create Hardlink Over Sensitive Files": {
       "file": "rules/falco_rules.yaml",
       "sha256": "48f414d0bed3584aac23d0254b4a8c002644cecd2f29fe63a7189e36857e2ac2"
     },
+    "Create Hidden Files or Directories": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "a4066405e7a0db42963ecd403b26ec7f4b78cfce1fbccf070f07921831b6a24f"
+    },
     "Create Symlink Over Sensitive Files": {
       "file": "rules/falco_rules.yaml",
       "sha256": "8b09e69bf1b134c0880142724bcf0725bd98e51fee132cea18eafa4d594c3cfa"
     },
+    "Create files below dev": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "40a9bcee0e9487eafebe1a50eb3b37a661a65ed7a1e08b8ffad0f4faf13934c6"
+    },
+    "DB program spawned process": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "daffa3a54017176818ee5f8e66ccbfbeec0873fe5bb75b7930c0246dad000ddf"
+    },
+    "Debugfs Launched in Privileged Container": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "b4586f8389673be210c705f4a406269a768ab4dd09d29cbb85fe734e634241f3"
+    },
+    "Decoding Payload in Container": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "353f7d5c37758d2fb03e1491e88fbdf83f9359be46c5c9c2b6d2a2c690ed1127"
+    },
+    "Delete or rename shell history": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "e7f86b377d2c91199127eb476bbb9f8507456771b184bd4aa213f22120d01435"
+    },
+    "Detect crypto miners using the Stratum protocol": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "100356ee9cd3722b9e6f72eeb4c98282a68383bc2d4664a05d18bc50a2674870"
+    },
     "Detect outbound connections to common miner pool ports": {
       "file": "rules/falco-sandbox_rules.yaml",
       "sha256": "f82d1007e65919e7dae4e72a9f30f1bc95ea97b7bedaf25ca9db32f53b27a1c4"
+    },
+    "Detect release_agent File Container Escapes": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "f875759218d55f052389a81d6a22229479df98893f650ffe416191c3c0e4d924"
+    },
+    "Directory traversal monitored file read": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "d097c0ac0364e6ce9866744925456bf5032b98409b338ba5772d1fca4e958173"
     },
     "Disallowed SSH Connection Non Standard Port": {
       "file": "rules/falco_rules.yaml",
@@ -45,17 +121,117 @@
       "file": "rules/falco_rules.yaml",
       "sha256": "40706a505256f4653fc5b97665e4cf2a1a855c491b2ada83601bb65fa0a971f3"
     },
+    "Exfiltrating Artifacts via Kubernetes Control Plane": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "e8ee1f183fe888309ce0d5dcd3773d0bd341917d0e44b3f83175555bc10bb664"
+    },
     "Fileless execution via memfd_create": {
       "file": "rules/falco_rules.yaml",
       "sha256": "2241aa043f0e1314b5337557974919aba0632366d6e910feec2250b5f56b8f9b"
+    },
+    "Find AWS Credentials": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "c67175adeedc5fa1e18c53eebab141b9a3622207fd1233224c3fe7f18d2cf544"
+    },
+    "GPU Management Tool Run in Container": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "476de805d664b567f7ff30f691a1a9627eb5c04969478ab66eef98eeb9960a64"
+    },
+    "Interpreted procs inbound network activity": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "a19ca3cc94d441e16095a28f7cad4e10005bfdb46786246182fc2fe366a1c847"
+    },
+    "Interpreted procs outbound network activity": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "f923eb3eca17adbce02d628b3e1802de972a6a486d3fe519c0028ba139def274"
+    },
+    "Java Process Class File Download": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "528665f7bcbb346a0fdd40f2625424b06d46a865eb56ed1e842030ba5a9d8acd"
     },
     "Known Cryptominer Process Executed": {
       "file": "rules/falco-sandbox_rules.yaml",
       "sha256": "1077cc3f64649ea433abba458c40503396e186e0f580e09b780031a2f253bdc5"
     },
+    "Kubernetes Client Tool Launched in Container": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "7885b0d49459d6fafedba3c7e4196cbfd5a4de88bbd777448dc95019aa25da00"
+    },
+    "Launch Disallowed Container": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "2f4856c9005924974c7ed91b6ef66f3f92ba8d0ad7b5bbb7f8b55c6478084821"
+    },
+    "Launch Excessively Capable Container": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "e80845ffa8b2a87a99d35fdd73968c81290e62d9dece4e2b7611132333b30389"
+    },
+    "Launch Ingress Remote File Copy Tools in Container": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "7b4915e12c9b54e50d1efc6d8ddb26175e2e447b11a036e370e00f987a64176c"
+    },
+    "Launch Package Management Process in Container": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "6695b0ae23ba72955dd027b4b83902dd08d8245b0dec87a5a3ef2a0d1df357a9"
+    },
+    "Launch Privileged Container": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "0b43c185ff75683a9b7f3e756b89a247f2eb303f52c8f2a437179270ef671b4e"
+    },
+    "Launch Remote File Copy Tools in Container": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "4d878dc546bc75f8c50c7201c68e8a96bc7958d6dfb3714bfd5f204552592a1c"
+    },
+    "Launch Sensitive Mount Container": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "36185d88c2b67b18eaa7a4c099e3a2adaeb9c8a553c785803e7bbf6b5c890617"
+    },
+    "Launch Suspicious Network Tool in Container": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "ab77479b6d7a04232686bce6ef349a14da74087605911c9ac13e91de7f6da094"
+    },
+    "Launch Suspicious Network Tool on Host": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "6daa9c6f355c65b092a44bed7966b7e19e9a29bdb2fe85712e4f927f4c084669"
+    },
     "Linux Kernel Module Injection Detected": {
       "file": "rules/falco_rules.yaml",
       "sha256": "f3b703f5323c8650f8bbe29be396f92dd893a8a3e54eaf634832933f8d17fa0a"
+    },
+    "Mkdir binary dirs": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "a741eda9f037787013305caf8edfa7e19c01a4ac90c0f2007c6ade3b207a25a7"
+    },
+    "Modify Container Entrypoint": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "f9b9576e5377eee057d5de1237f66dc2ee6da1ef37d99c58220a30cfbb71cf0d"
+    },
+    "Modify Shell Configuration File": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "5a2243ce0e8b31544b39f88bee8e91a0760b156be80819243e9fc39ce2a1587c"
+    },
+    "Modify binary dirs": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "35fb13e185c15a1cd985c514c454cfcdcb54e6a38136d04b60060936eb55176b"
+    },
+    "Mount Launched in Privileged Container": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "e0907d41cc5ae968cb041d9b4002809866db4e63a9af6a114099d34d87e4cbc0"
+    },
+    "Netcat Remote Code Execution in Container": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "3373f8a235b86a5db8a5d8bbbb7beae3af203d369a038ef4de525d672d6e9730"
+    },
+    "Netcat/Socat Remote Code Execution on Host": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "d3ff254e7b9571bcebe3faa3aade6755755452d57f4f45126bf6f902676507e2"
+    },
+    "Network Connection outside Local Subnet": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "fc7ffa6f429241f47d7221649a0b07c92c81eeaa0ed16d6642aeff19d5b784ad"
+    },
+    "Network Tool Executed During NPM Package Install": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "1c2de376b213123d638395c82e6f1b8d31df5400eb13de5215ef7f665690d375"
     },
     "Non sudo setuid": {
       "file": "rules/falco-incubating_rules.yaml",
@@ -73,17 +249,97 @@
       "file": "rules/falco_rules.yaml",
       "sha256": "7328c920bcaa9abe12ac31102e894c1f05524b3d4d2275d405585fea95b41d15"
     },
+    "Polkit Local Privilege Escalation Vulnerability (CVE-2021-4034)": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "66e8d14f9020062d09eeb8f089f3f0fc28222777756d59ef9cf41c01ce422d9f"
+    },
+    "Potential Local Privilege Escalation via Environment Variables Misuse": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "9c6581a1d1f271983a10f51f2628c5f02a320c613a8eb5e64b105d330e4587c9"
+    },
+    "Privileged Container Device Access": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "5981745b637c876c16212aee6f909042d55dcd9510edd0ef1df0af4a9067f685"
+    },
+    "Program run with disallowed http proxy env": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "2f6a84412802f8f8acfcda0bf83dd97ed9e3d0c5b8139dd27976bcf70e879995"
+    },
+    "Read Shell Configuration File": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "a817a2408a1979cb755e06ef92663fd462e4dec837459a57712dc025ccc358d6"
+    },
+    "Read environment variable from /proc files": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "ce52f6727ec7bfe4e0a34b92c0c2dcdf14a6985a55e785aa57bc13d52e022a55"
+    },
+    "Read sensitive file trusted after startup": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "3f67c46b08532ea7d3210dd701147ebb92349b6f1629407e37c27229a5537698"
+    },
     "Read sensitive file untrusted": {
       "file": "rules/falco_rules.yaml",
       "sha256": "6464b197453ecc3b783cf69ca75e10e38406207e366afda1d19b1f27e88d8ea7"
+    },
+    "Read ssh information": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "3d364e2dda98ea2a683c6324475aaa434be7890a4c7c0db85bb363f3aadbbaaa"
+    },
+    "Redirect STDOUT/STDIN to Network Connection in Container": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "a83ed3553cddc70c7c4578aef65ce42136d372eb45ad7e606497b4a59b77f83c"
+    },
+    "Remove Bulk Data from Disk": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "1828fe64e14313c938d3dda99a54cdf165fea5ca10b8de6c5d45d3692233426b"
+    },
+    "Reverse Shell from Web Server": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "a81320fa4b8463342f9eb2b5e8b288b864f785cdb050d550929b3220255bc0ee"
+    },
+    "Run shell untrusted": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "dd23eb022a2f4063844ce77c0fbd84661d7d66e1fef2f8d34a4ec682e0cd1aa1"
+    },
+    "Schedule Cron Jobs": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "791625e342a9d9bced79e67eaf1535246e0f4c48a46a2628ee7c966676e84a16"
+    },
+    "Search Private Keys or Passwords": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "3903b4815c6f7f31ac7cdeb16ab77abd745276cc302c7f3962ce083bc040e2da"
     },
     "Set Setuid or Setgid bit": {
       "file": "rules/falco-incubating_rules.yaml",
       "sha256": "404cf62efbaf9ecb36a74ece05971a3b2a327d9f375ed5ca1aea10772894d3ca"
     },
+    "Sudo Potential Privilege Escalation": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "65ae185f924b8e4d013bf623d8536664564d5ee3055f281b3826ad647392c9e2"
+    },
+    "System procs network activity": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "a4cca7ab329e789133b8bdedb1c022b52b59b53d8ccd732b4cc02a1f9a619c8f"
+    },
+    "System user interactive": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "a91eb1bd6efa03cb94a461a6237cab7ffa53b1396ffadb92aed6374027238e1a"
+    },
     "Terminal shell in container": {
       "file": "rules/falco_rules.yaml",
       "sha256": "e395c7ffad9b453aeec1ec521131838e4094c2567e1bd6928547fb8736b08ef6"
+    },
+    "Unexpected K8s NodePort Connection": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "c5c0258147b9996b7dd5b861c3d8f4e467f0927c85af79ce0c7025f6ee5e7a04"
+    },
+    "Unexpected UDP Traffic": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "477449584ab4a4f888c78b4956e5231992c7ba5231e9c742fa5c4359dc220ba5"
+    },
+    "Unexpected inbound connection source": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "2263f3c9324f48874214c36be6b602d3ee36fdcec7d2f9cf649763fe78d0b3b0"
     },
     "Unexpected outbound connection destination": {
       "file": "archive/falco-deprecated_rules.yaml",
@@ -93,9 +349,21 @@
       "file": "rules/falco-sandbox_rules.yaml",
       "sha256": "fbaf3a99c139b0252565e9702de13afe5fbeb3e318589e2cef8168e1220d576f"
     },
+    "Update Package Repository": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "187f1e65c2ed3e313b686b820eee827474638c98a0121764aee50141c8cc1b5f"
+    },
+    "User mgmt binaries": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "5ac33f0e637deb3c88b15bb1655ba175169b5a0337d667a02a29b84a99c80f05"
+    },
     "Web Server Spawned Shell": {
       "file": "rules/falco-sandbox_rules.yaml",
       "sha256": "0dfb3b78b13646ad6e82efa1277466f0458f7a8cd08f2211318f0493a6674006"
+    },
+    "Web Server Spawned Suspicious Child Process": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "12ec82daeac6a550be2f78ad67d7d84c1402bd609c3ee77a22613b1a5876fb65"
     },
     "Write below binary dir": {
       "file": "rules/falco-sandbox_rules.yaml",
@@ -104,6 +372,18 @@
     "Write below etc": {
       "file": "rules/falco-sandbox_rules.yaml",
       "sha256": "8a88560ccb01d0a63539b4627bb8c479be10346840558e72d593e2d9cad77a65"
+    },
+    "Write below monitored dir": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "0353ee91ab46c9f35749c14e91ac40ef5809e290d2231a9d8f08b603f98551a0"
+    },
+    "Write below root": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "c8cb8d3adaabb281793e7c4c17e3edfe28fdaf2556f40c1351c2153030606c08"
+    },
+    "Write below rpm database": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "e7f6fc8e105fb401665cbb1a55ff7d0ec22c93419dbe47fc7a18a9885a89d0ff"
     }
   }
 }

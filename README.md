@@ -2,7 +2,7 @@
 
 24 [Tetragon](https://tetragon.io/) TracingPolicies. 23 are ports of [Falco](https://falco.org/) rules, one is an addition. Each has a script that sets it off, a harmless lookalike that must not, and a note on how close it comes to the Falco rule.
 
-Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 25 of the 95 rules are ported so far, and [backlog.yaml](backlog.yaml) lists the other 70.
+Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 25 of the 95 rules are ported so far.
 
 Of the 23 ports, 9 use the same condition, 13 are partial and 1 fires on more. [docs/coverage.md](docs/coverage.md) has the reason for each. Only the first 14 policies have run on a cluster; the other 10 and the current `setuid-to-root` have not.
 
@@ -34,7 +34,7 @@ On an existing cluster, apply `policies/` and `triggers/pod.yaml` and point `--t
 
 ## Keeping up with Falco
 
-`upstream.lock.json` holds a hash of every ported rule, including the macros and lists it uses. `tools/check --upstream` also fails when Falco has a rule that is neither ported nor in the backlog. A weekly job compares the hashes with the current Falco rules and runs the triggers against the latest Falco and Tetragon releases.
+`upstream.lock.json` holds a hash of every stable, incubating and sandbox rule, including the macros and lists it uses. A weekly job reports rules that were added, removed or changed in the current Falco rules, and runs the triggers against the latest Falco and Tetragon releases.
 
 ## License
 

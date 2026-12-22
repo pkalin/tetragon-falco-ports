@@ -29,8 +29,6 @@ For F, measure the same workload four times: with and without the `files` batch,
 tools/run-triggers --batch wave-1 --all-rules --out results/run.tsv
 ```
 
-`backlog.yaml` holds the Falco rules that have no policy yet, in the batches they will come in.
-
 ## Experiments
 
 `experiments/` holds policies that answer one question each and are not ports. Load them by hand, run the trigger named in the header and look at the events:
@@ -40,5 +38,5 @@ tools/run-triggers --batch wave-1 --all-rules --out results/run.tsv
 
 ## Limits
 
-- Every trigger runs in an unprivileged container. Rules about privileged containers and host processes wait in the backlog.
+- Every trigger runs in an unprivileged container. Rules about privileged containers and host processes are not covered yet.
 - A and B show that a policy tells two cases apart. They do not show that it catches every way to do the same thing.

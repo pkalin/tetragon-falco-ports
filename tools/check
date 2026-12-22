@@ -3,9 +3,8 @@
 
   tools/check                  policies, triggers, ports.yaml and docs/coverage.md agree
   tools/check --write          also rewrite docs/coverage.md from ports.yaml
-  tools/check --upstream DIR   compare the ported Falco rules in DIR (a falcosecurity/rules checkout) with
-                               upstream.lock.json, including the macros and lists they use, and check that every
-                               rule of the three rulesets is in ports.yaml or backlog.yaml
+  tools/check --upstream DIR   compare the Falco rules in DIR (a falcosecurity/rules checkout), with the macros
+                               and lists they use, with upstream.lock.json: new, gone and changed rules
   tools/check --upstream DIR --lock REF   rewrite upstream.lock.json; REF is the release or commit DIR is at
 """
 import argparse
@@ -111,30 +110,20 @@ def digest(rule, parts):
     return hashlib.sha256(body.encode()).hexdigest()
 
 
-def unlisted(ports, folder):
-    """Rules of the three rulesets that no file mentions, or that two files or batches mention."""
-    listed = [r for p in ports.values() for r, f in p["falco"].items() if f.startswith("rules/")]
-    listed += [r for batch in load(ROOT / "backlog.yaml").values() for r in batch["rules"]]
-    known = set()
-    for file in sorted((folder / "rules").glob("falco*_rules.yaml")):
-        known |= set(definitions(file)[0])
-    return ([f"Falco rule {r!r} is in neither ports.yaml nor backlog.yaml" for r in sorted(known - set(listed))]
-            + [f"Falco rule {r!r} is listed but does not exist" for r in sorted(set(listed) - known)]
-            + [f"Falco rule {r!r} is listed twice" for r in sorted({r for r in listed if listed.count(r) > 1})])
-
-
 def upstream(ports, folder):
-    found, errors, cache = {}, unlisted(ports, folder), {}
-    for name, p in ports.items():
-        for rule, file in p["falco"].items():
-            if file not in cache:
-                cache[file] = definitions(folder / file) if (folder / file).exists() else ({}, {})
-            rules, parts = cache[file]
-            if rule in rules:
-                found[rule] = {"file": file, "sha256": digest(rules[rule], parts)}
-            else:
-                errors.append(f"{name}: Falco rule {rule!r} is not in {file}")
-    return found, errors
+    """Every rule of the three rulesets, and the ported ones wherever they live, with a hash of each."""
+    files = {str(f.relative_to(folder)) for f in (folder / "rules").glob("falco*_rules.yaml")}
+    ported = {rule: file for p in ports.values() for rule, file in p["falco"].items()}
+    found = {}
+    for file in sorted(files | set(ported.values())):
+        if not (folder / file).exists():
+            continue
+        rules, parts = definitions(folder / file)
+        for name, rule in rules.items():
+            if file in files or ported.get(name) == file:
+                found[name] = {"file": file, "sha256": digest(rule, parts)}
+    return found, [f"ported Falco rule {r!r} is not in {f}" for r, f in sorted(ported.items())
+                   if found.get(r, {}).get("file") != f]
 
 
 def main():
@@ -152,8 +141,11 @@ def main():
             LOCK.write_text(json.dumps({"ref": a.lock, "rules": found}, indent=2, sort_keys=True) + "\n")
         elif not a.lock:
             lock = json.loads(LOCK.read_text())
-            errors += [f"Falco rule {r!r} changed since {lock['ref']}: review the port, then run --lock"
-                       for r in sorted(found) if lock["rules"].get(r) != found[r]]
+            old = lock["rules"]
+            for r in sorted(set(old) | set(found)):
+                if old.get(r) != found.get(r):
+                    what = "is new" if r not in old else "is gone" if r not in found else "changed"
+                    errors.append(f"Falco rule {r!r} {what} since {lock['ref']}: review it, then run --lock")
     for e in errors:
         print(f"error: {e}", file=sys.stderr)
     return bool(errors)
