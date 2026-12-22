@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Tetragon port of the Falco rule "Run shell untrusted" (falcosecurity/rules, Apache-2.0). A shell with a server
-# program among its four nearest ancestors. The lists are from Falco.
+# program among its three nearest ancestors. The lists are from Falco. Tetragon takes at most eight lists of
+# strings per hook, and this uses all of them.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -28,25 +29,11 @@ spec:
           type: string
           source: current_task
           resolve: real_parent.real_parent.real_parent.comm
-        - index: 4
-          type: string
-          source: current_task
-          resolve: real_parent.real_parent.real_parent.real_parent.comm
       selectors:
         - matchData:
             - index: 0
               operator: Equal
               values: ["ash", "bash", "csh", "ksh", "sh", "tcsh", "zsh", "dash"]
-            - index: 1
-              operator: NotEqual
-              values:
-                [
-                  "ash", "bash", "csh", "ksh", "sh", "tcsh", "zsh", "dash", "gitlab-shell", "gitlab-mon",
-                  "gitlab-runner-b", "git", "anacron", "cron", "crond", "crontab", "needrestart", "10-dpkg", "20-rpm",
-                  "30-pacman", "mesos-docker-ex", "mesos-slave", "mesos-health-ch", "erl_child_setup", "exechealthz",
-                  "PM2", "PassengerWatchd", "c_rehash", "svlogd", "logrotate", "hhvm", "serf", "lb-controller",
-                  "nvidia-installe", "runsv", "statsite", "erlexec", "calico-node", "puma reactor"
-                ]
             - index: 1
               operator: Equal
               values:
@@ -55,7 +42,7 @@ spec:
                   "sqlplus", "couchdb", "memcached", "redis-server", "rabbitmq-server", "mongod", "sendmail",
                   "sendmail-msp", "postfix", "procmail", "exim4", "pickup", "showq", "mailq", "dovecot", "imap-login",
                   "imap", "mailmng-core", "pop3-login", "dovecot-lda", "pop3", "fluentd", "flanneld", "splunkd",
-                  "consul", "smbd", "runsv", "PM2"
+                  "consul", "smbd"
                 ]
           matchActions:
             - action: Post
@@ -100,32 +87,6 @@ spec:
                   "nvidia-installe", "runsv", "statsite", "erlexec", "calico-node", "puma reactor"
                 ]
             - index: 3
-              operator: Equal
-              values:
-                [
-                  "nginx", "httpd", "httpd-foregroun", "lighttpd", "apache", "apache2", "mysqld", "postgres",
-                  "sqlplus", "couchdb", "memcached", "redis-server", "rabbitmq-server", "mongod", "sendmail",
-                  "sendmail-msp", "postfix", "procmail", "exim4", "pickup", "showq", "mailq", "dovecot", "imap-login",
-                  "imap", "mailmng-core", "pop3-login", "dovecot-lda", "pop3", "fluentd", "flanneld", "splunkd",
-                  "consul", "smbd", "runsv", "PM2"
-                ]
-          matchActions:
-            - action: Post
-        - matchData:
-            - index: 0
-              operator: Equal
-              values: ["ash", "bash", "csh", "ksh", "sh", "tcsh", "zsh", "dash"]
-            - index: 1
-              operator: NotEqual
-              values:
-                [
-                  "ash", "bash", "csh", "ksh", "sh", "tcsh", "zsh", "dash", "gitlab-shell", "gitlab-mon",
-                  "gitlab-runner-b", "git", "anacron", "cron", "crond", "crontab", "needrestart", "10-dpkg", "20-rpm",
-                  "30-pacman", "mesos-docker-ex", "mesos-slave", "mesos-health-ch", "erl_child_setup", "exechealthz",
-                  "PM2", "PassengerWatchd", "c_rehash", "svlogd", "logrotate", "hhvm", "serf", "lb-controller",
-                  "nvidia-installe", "runsv", "statsite", "erlexec", "calico-node", "puma reactor"
-                ]
-            - index: 4
               operator: Equal
               values:
                 [

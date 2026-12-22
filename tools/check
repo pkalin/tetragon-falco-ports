@@ -83,6 +83,13 @@ def table(ports):
     return "\n".join(out) + "\n"
 
 
+def string_lists(hook):
+    """Lists that go to the string maps: Equal and NotEqual with a value that is not a number."""
+    return sum(f["operator"] in ("Equal", "NotEqual") and not all(str(v).lstrip("-").isdigit() for v in f["values"])
+               for sel in hook.get("selectors", []) for part in ("matchArgs", "matchData", "matchCmdArgs")
+               for f in sel.get(part, []))
+
+
 def check_repo(ports, write):
     errors = []
     policies = {p.stem: p for p in sorted((ROOT / "policies").rglob("*.yaml"))}
@@ -114,6 +121,8 @@ def check_repo(ports, write):
         if doc["kind"] != "TracingPolicy" or doc["metadata"]["name"] != name:
             errors.append(f"{name}: want a TracingPolicy with the name of its file")
         for hook in [h for k in ("kprobes", "tracepoints", "lsmhooks") for h in doc["spec"].get(k, [])]:
+            if string_lists(hook) > 8:
+                errors.append(f"{name}: {string_lists(hook)} lists of strings on one hook, Tetragon 1.8 takes 8")
             for sel in hook.get("selectors", []):
                 if [a["action"] for a in sel.get("matchActions", [])] != ["Post"]:
                     errors.append(f"{name}: a ported policy only posts events")

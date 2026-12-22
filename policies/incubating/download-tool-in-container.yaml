@@ -31,7 +31,7 @@ spec:
               values: ["curl"]
           matchCmdArgs:
             - index: 0
-              operator: Equal
+              operator: Prefix
               values: ["-o", "--output", "-O", "--remote-name"]
           matchActions:
             - action: Post
@@ -41,7 +41,7 @@ spec:
               values: ["curl"]
           matchCmdArgs:
             - index: 1
-              operator: Equal
+              operator: Prefix
               values: ["-o", "--output", "-O", "--remote-name"]
           matchActions:
             - action: Post
@@ -51,7 +51,7 @@ spec:
               values: ["curl"]
           matchCmdArgs:
             - index: 2
-              operator: Equal
+              operator: Prefix
               values: ["-o", "--output", "-O", "--remote-name"]
           matchActions:
             - action: Post
@@ -61,7 +61,7 @@ spec:
               values: ["curl"]
           matchCmdArgs:
             - index: 3
-              operator: Equal
+              operator: Prefix
               values: ["-o", "--output", "-O", "--remote-name"]
           matchActions:
             - action: Post

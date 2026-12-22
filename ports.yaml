@@ -164,9 +164,9 @@ run-shell-untrusted:
   batch: exec-1
   falco: {Run shell untrusted: rules/falco_rules.yaml}
   coverage: partial
-  why: Looks at four ancestors, Falco at all. Misses the Java servers, which Falco knows by command line. Has none of the exceptions by command line or for unicorn and package managers.
+  why: Looks at three ancestors, Falco at all. Misses the Java servers, which Falco knows by command line. Has none of the exceptions by command line or for unicorn and package managers.
   fires: [Run shell untrusted, Drop and execute new binary in container]
-  events: 4
+  events: 3
 db-program-spawned-process:
   batch: exec-1
   falco: {DB program spawned process: rules/falco-incubating_rules.yaml}
@@ -215,7 +215,7 @@ download-tool-in-container:
   batch: exec-2
   falco: {Launch Ingress Remote File Copy Tools in Container: rules/falco-incubating_rules.yaml}
   coverage: partial
-  why: Sees the output option of curl only among the first four arguments.
+  why: Sees the output option of curl only among the first four arguments. Also reports options that start the same, such as -ofile and --output-dir.
   fires: [Drop and execute new binary in container]
 kubernetes-client-in-container:
   batch: exec-2
