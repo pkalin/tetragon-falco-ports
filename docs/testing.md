@@ -13,7 +13,7 @@ Every policy has a trigger, a lookalike and, when the port is partial, a known m
 
 A to D belong on a cluster you can throw away. E and F need a cluster that does real work, because an idle one shows neither.
 
-For F, measure the same workload four times: with and without the batches `files-read` and `files-write`, each at the default `tetragon.processCacheSize` and at a smaller one. Record memory, CPU and missed probes per agent. Two different workloads cannot be compared.
+For F, run `tools/bench.py` in the trigger pod without policies, with one batch loaded, and without again. It measures opening a file, `stat` (which no policy hooks, as a control) and starting a program. The difference between the two runs without policies is the error. Record memory, CPU and missed probes of the agent on that node as well.
 
 `--all-rules` needs `rule_matching: all` in Falco's configuration. By default Falco stops at the first rule that matches an event, so one rule hides another.
 
