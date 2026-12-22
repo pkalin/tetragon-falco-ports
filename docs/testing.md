@@ -36,7 +36,7 @@ tools/run-triggers --batch wave-1 --all-rules --out results/run.tsv
 
 ## Limits of Tetragon 1.8
 
-`tools/check` counts these. The first four are refused when a policy is loaded. The last is not: the agent takes selectors of up to 4096 bytes, but the part in the kernel reads 1024, and a selector beyond that never matches.
+`tools/check` counts these. The first four are refused when a policy is loaded. The last is not: the agent takes selectors of up to 4096 bytes, but the part in the kernel reads 1024. A selector beyond that is read from the wrong place, and may then match nothing or everything.
 
 - Five selectors per hook, and five filters on arguments and data per selector.
 - Five `args` and `data` per hook.

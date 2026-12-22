@@ -4,7 +4,7 @@
 
 The batch `exec-3`, six policies: [17 of 17 cases passed](../results/2026-12-22-exec-3.tsv), and nothing outside the trigger pod set them off in under four minutes.
 
-`web-server-reverse-shell` took a second run. It loaded without a warning and reported 4 of 5 events, because its fifth selector never matched. The agent of Tetragon 1.8 accepts up to 4096 bytes of selectors per hook, the part in the kernel reads 1024, and this policy had 1204. At 964 bytes all five came. `tools/check` counts the bytes now, and no other policy is above the limit.
+`web-server-reverse-shell` took a second run. It loaded without a warning and reported 4 of 5 events, because its fifth selector did not match. The agent of Tetragon 1.8 accepts up to 4096 bytes of selectors per hook, the part in the kernel reads 1024, and this policy had 1204. At 964 bytes all five came. The fault goes the other way too: a test policy of 1152 bytes, meant for `base64` only, also reported `sh`, `runc` and `iptables`. `tools/check` counts the bytes now, and no other policy is above the limit.
 
 ## Files, 2026-12-22
 

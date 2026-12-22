@@ -163,7 +163,7 @@ def check_repo(ports, write):
         for hook in [h for k in ("kprobes", "tracepoints", "lsmhooks") for h in doc["spec"].get(k, [])]:
             errors += [f"{name}: {n} lists for {kind} on one hook, Tetragon 1.8 takes 8" for kind, n in lists(hook).items() if n > 8]
             if (n := encoded(hook)) > 1024:
-                errors.append(f"{name}: the selectors of one hook take {n} bytes, Tetragon 1.8 reads 1024 and ignores the rest without an error")
+                errors.append(f"{name}: the selectors of one hook take {n} bytes, Tetragon 1.8 reads 1024 and takes the rest from the wrong place without an error")
             if (n := len(hook.get("args", [])) + len(hook.get("data", []))) > 5:
                 errors.append(f"{name}: {n} args and data on one hook, Tetragon 1.8 takes 5")
             if (n := len(hook.get("selectors", []))) > 5:
