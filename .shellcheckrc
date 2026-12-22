@@ -1,0 +1,2 @@
+# The cases pass a script in single quotes on purpose: the shell in the trigger pod expands it, not this one.
+disable=SC2016
