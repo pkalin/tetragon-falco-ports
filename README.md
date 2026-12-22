@@ -1,10 +1,10 @@
 # Falco rules as Tetragon policies
 
-38 [Tetragon](https://tetragon.io/) TracingPolicies. 37 are ports of [Falco](https://falco.org/) rules, one is an addition. Each has a script that sets it off, a harmless lookalike that must not, and a note on how close it comes to the Falco rule.
+47 [Tetragon](https://tetragon.io/) TracingPolicies. 46 are ports of [Falco](https://falco.org/) rules, one is an addition. Each has a script that sets it off, a harmless lookalike that must not, and a note on how close it comes to the Falco rule.
 
-Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 41 of the 95 rules are ported so far.
+Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 50 of the 95 rules are ported so far.
 
-Of the 37 ports, 17 use the same condition, 6 report more and 14 miss something. [docs/coverage.md](docs/coverage.md) has the reason for each, and the differences that hold for all of them. All 38 policies load on Tetragon 1.8.0 and pass their tests, see [docs/results.md](docs/results.md).
+Of the 46 ports, 18 use the same condition, 8 report more and 20 miss something. [docs/coverage.md](docs/coverage.md) has the reason for each, and the differences that hold for all of them. 38 policies have passed their tests on Tetragon 1.8.0, see [docs/results.md](docs/results.md). The nine of the batch `network` have not run yet.
 
 ## Use
 
@@ -20,7 +20,7 @@ The folders follow Falco's rulesets: `stable`, `incubating` and `sandbox`, with 
 All policies only report (`action: Post`). Read these before you apply them to a cluster you care about:
 
 - `write-below-etc`, `write-below-binary-dir` and `authorized-keys-write` hook `security_file_permission`, which runs on every read and write on the node. In [a benchmark by DevOps Daily](https://dev.to/devopsdaily/falco-vs-tetragon-what-your-containers-do-at-runtime-measured-1l8p), a policy on such a hook took 81% off small reads and writes. Leave the three out on I/O-heavy nodes.
-- `outbound-connection-not-allowlisted` is a template. Put your own networks and ports in it.
+- `outbound-connection-not-allowlisted`, `k8s-api-from-container`, `connection-outside-subnet` and `unexpected-inbound-source` are templates. Put your own addresses, ports and namespaces in them.
 - When you change a policy, delete it and create it again. `kubectl apply` over an existing one sometimes left the new version silent.
 
 ## Test

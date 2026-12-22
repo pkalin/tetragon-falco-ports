@@ -1,0 +1,139 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "System procs network activity" (falcosecurity/rules, Apache-2.0). The names are
+# from Falco. security_sock_graft runs when accept() hands a new connection to the process. Addresses from ::ffff:
+# on are IPv4 addresses as a dual-stack socket shows them.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: system-program-network
+spec:
+  kprobes:
+    - call: security_socket_connect
+      syscall: false
+      message: "Connection made by a shell or a system program"
+      tags: ["falco-port", "maturity_incubating", "mitre_execution", "T1059"]
+      args:
+        - index: 1
+          type: sockaddr
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: Family
+              values: ["AF_INET", "AF_INET6"]
+            - index: 1
+              operator: NotSAddr
+              values: ["127.0.0.0/8", "0.0.0.0/32", "::ffff:127.0.0.0/104", "::ffff:0.0.0.0/128"]
+          matchData:
+            - index: 0
+              operator: Equal
+              values:
+                [
+                  "truncate", "sha1sum", "numfmt", "fmt", "fold", "uniq", "cut", "who", "groups", "csplit", "sort",
+                  "expand", "printf", "printenv", "unlink", "tee", "chcon", "stat", "basename", "split", "nice",
+                  "yes", "whoami", "sha224sum", "users", "stdbuf", "base64", "unexpand", "cksum", "od", "paste",
+                  "nproc", "pathchk", "sha256sum", "wc", "test", "comm", "arch", "du", "factor", "sha512sum",
+                  "md5sum", "tr", "runcon", "env", "dirname", "tsort", "join", "shuf", "install", "logname", "pinky",
+                  "nohup", "expr", "pr", "tty", "timeout", "tail", "[", "seq", "sha384sum", "nl", "head", "mkfifo",
+                  "sum", "dircolors", "ptx", "shred", "tac", "link", "chroot", "vdir", "chown", "touch", "ls", "dd",
+                  "uname", "true", "pwd", "date", "chgrp", "chmod", "mktemp", "cat", "mknod", "sync", "ln", "false",
+                  "rm", "mv", "cp", "echo", "readlink", "sleep", "stty", "mkdir", "df", "dir", "rmdir", "login",
+                  "(systemd)", "systemd-logind", "su", "nologin", "faillog", "lastlog", "newgrp", "sg",
+                  "shadowconfig", "grpck", "pwunconv", "grpconv", "pwck", "groupmod", "vipw", "pwconv", "useradd",
+                  "newusers", "cppw", "chpasswd", "usermod", "groupadd", "groupdel", "grpunconv", "chgpasswd",
+                  "userdel", "chage", "chsh", "gpasswd", "chfn", "expiry", "passwd", "vigr", "cpgr", "adduser",
+                  "addgroup", "deluser", "delgroup", "groupmems", "unix_chkpwd", "ash", "bash", "csh", "ksh", "sh",
+                  "tcsh", "zsh", "dash"
+                ]
+          matchActions:
+            - action: Post
+    - call: security_sock_graft
+      syscall: false
+      message: "Connection accepted by a shell or a system program"
+      tags: ["falco-port", "maturity_incubating", "mitre_execution", "T1059"]
+      args:
+        - index: 0
+          type: sock
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Family
+              values: ["AF_INET", "AF_INET6"]
+            - index: 0
+              operator: NotDAddr
+              values: ["127.0.0.0/8", "0.0.0.0/32", "::ffff:127.0.0.0/104", "::ffff:0.0.0.0/128"]
+          matchData:
+            - index: 0
+              operator: Equal
+              values:
+                [
+                  "truncate", "sha1sum", "numfmt", "fmt", "fold", "uniq", "cut", "who", "groups", "csplit", "sort",
+                  "expand", "printf", "printenv", "unlink", "tee", "chcon", "stat", "basename", "split", "nice",
+                  "yes", "whoami", "sha224sum", "users", "stdbuf", "base64", "unexpand", "cksum", "od", "paste",
+                  "nproc", "pathchk", "sha256sum", "wc", "test", "comm", "arch", "du", "factor", "sha512sum",
+                  "md5sum", "tr", "runcon", "env", "dirname", "tsort", "join", "shuf", "install", "logname", "pinky",
+                  "nohup", "expr", "pr", "tty", "timeout", "tail", "[", "seq", "sha384sum", "nl", "head", "mkfifo",
+                  "sum", "dircolors", "ptx", "shred", "tac", "link", "chroot", "vdir", "chown", "touch", "ls", "dd",
+                  "uname", "true", "pwd", "date", "chgrp", "chmod", "mktemp", "cat", "mknod", "sync", "ln", "false",
+                  "rm", "mv", "cp", "echo", "readlink", "sleep", "stty", "mkdir", "df", "dir", "rmdir", "login",
+                  "(systemd)", "systemd-logind", "su", "nologin", "faillog", "lastlog", "newgrp", "sg",
+                  "shadowconfig", "grpck", "pwunconv", "grpconv", "pwck", "groupmod", "vipw", "pwconv", "useradd",
+                  "newusers", "cppw", "chpasswd", "usermod", "groupadd", "groupdel", "grpunconv", "chgpasswd",
+                  "userdel", "chage", "chsh", "gpasswd", "chfn", "expiry", "passwd", "vigr", "cpgr", "adduser",
+                  "addgroup", "deluser", "delgroup", "groupmems", "unix_chkpwd", "ash", "bash", "csh", "ksh", "sh",
+                  "tcsh", "zsh", "dash"
+                ]
+          matchActions:
+            - action: Post
+    - call: security_socket_listen
+      syscall: false
+      message: "Shell or system program listens for connections"
+      tags: ["falco-port", "maturity_incubating", "mitre_execution", "T1059"]
+      args:
+        - index: 0
+          type: socket
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Family
+              values: ["AF_INET", "AF_INET6"]
+            - index: 0
+              operator: NotSAddr
+              values: ["127.0.0.0/8", "0.0.0.0/32", "::ffff:127.0.0.0/104", "::ffff:0.0.0.0/128"]
+          matchData:
+            - index: 0
+              operator: Equal
+              values:
+                [
+                  "truncate", "sha1sum", "numfmt", "fmt", "fold", "uniq", "cut", "who", "groups", "csplit", "sort",
+                  "expand", "printf", "printenv", "unlink", "tee", "chcon", "stat", "basename", "split", "nice",
+                  "yes", "whoami", "sha224sum", "users", "stdbuf", "base64", "unexpand", "cksum", "od", "paste",
+                  "nproc", "pathchk", "sha256sum", "wc", "test", "comm", "arch", "du", "factor", "sha512sum",
+                  "md5sum", "tr", "runcon", "env", "dirname", "tsort", "join", "shuf", "install", "logname", "pinky",
+                  "nohup", "expr", "pr", "tty", "timeout", "tail", "[", "seq", "sha384sum", "nl", "head", "mkfifo",
+                  "sum", "dircolors", "ptx", "shred", "tac", "link", "chroot", "vdir", "chown", "touch", "ls", "dd",
+                  "uname", "true", "pwd", "date", "chgrp", "chmod", "mktemp", "cat", "mknod", "sync", "ln", "false",
+                  "rm", "mv", "cp", "echo", "readlink", "sleep", "stty", "mkdir", "df", "dir", "rmdir", "login",
+                  "(systemd)", "systemd-logind", "su", "nologin", "faillog", "lastlog", "newgrp", "sg",
+                  "shadowconfig", "grpck", "pwunconv", "grpconv", "pwck", "groupmod", "vipw", "pwconv", "useradd",
+                  "newusers", "cppw", "chpasswd", "usermod", "groupadd", "groupdel", "grpunconv", "chgpasswd",
+                  "userdel", "chage", "chsh", "gpasswd", "chfn", "expiry", "passwd", "vigr", "cpgr", "adduser",
+                  "addgroup", "deluser", "delgroup", "groupmems", "unix_chkpwd", "ash", "bash", "csh", "ksh", "sh",
+                  "tcsh", "zsh", "dash"
+                ]
+          matchActions:
+            - action: Post

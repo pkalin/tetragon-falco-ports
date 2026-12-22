@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Unexpected K8s NodePort Connection" (falcosecurity/rules, Apache-2.0).
+# security_sock_graft runs when accept() hands a new connection to the process. Addresses from ::ffff: on are IPv4
+# addresses as a dual-stack socket shows them.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: nodeport-connection
+spec:
+  podSelector: {}
+  kprobes:
+    - call: security_socket_connect
+      syscall: false
+      message: "Connection from a container to a NodePort"
+      tags: ["falco-port", "maturity_sandbox", "mitre_persistence", "T1205.001"]
+      args:
+        - index: 1
+          type: sockaddr
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: Family
+              values: ["AF_INET", "AF_INET6"]
+            - index: 1
+              operator: SPort
+              values: ["30000:32767"]
+            - index: 1
+              operator: NotSAddr
+              values: ["127.0.0.0/8", "0.0.0.0/32", "::ffff:127.0.0.0/104", "::ffff:0.0.0.0/128"]
+          matchActions:
+            - action: Post
+    - call: security_sock_graft
+      syscall: false
+      message: "Connection accepted by a container on a port of the NodePort range"
+      tags: ["falco-port", "maturity_sandbox", "mitre_persistence", "T1205.001"]
+      args:
+        - index: 0
+          type: sock
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Family
+              values: ["AF_INET", "AF_INET6"]
+            - index: 0
+              operator: SPort
+              values: ["30000:32767"]
+            - index: 0
+              operator: NotDAddr
+              values: ["127.0.0.0/8", "0.0.0.0/32", "::ffff:127.0.0.0/104", "::ffff:0.0.0.0/128"]
+          matchActions:
+            - action: Post
+    - call: security_socket_listen
+      syscall: false
+      message: "Container listens on a port of the NodePort range"
+      tags: ["falco-port", "maturity_sandbox", "mitre_persistence", "T1205.001"]
+      args:
+        - index: 0
+          type: socket
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Family
+              values: ["AF_INET", "AF_INET6"]
+            - index: 0
+              operator: SPort
+              values: ["30000:32767"]
+            - index: 0
+              operator: NotSAddr
+              values: ["127.0.0.0/8", "0.0.0.0/32", "::ffff:127.0.0.0/104", "::ffff:0.0.0.0/128"]
+          matchActions:
+            - action: Post

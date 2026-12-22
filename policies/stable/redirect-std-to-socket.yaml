@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Redirect STDOUT/STDIN to Network Connection in Container" (falcosecurity/rules,
+# Apache-2.0). do_dup2 does the work of dup2 and dup3. Index 1 is the open file, index 2 the new descriptor.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: redirect-std-to-socket
+spec:
+  podSelector: {}
+  kprobes:
+    - call: do_dup2
+      syscall: false
+      message: "Standard input, output or error of a process in a container now a socket"
+      tags: ["falco-port", "maturity_stable", "mitre_execution", "T1059"]
+      args:
+        - index: 1
+          type: file
+        - index: 2
+          type: int
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: FileType
+              values: ["socket"]
+            - index: 2
+              operator: Equal
+              values: ["0", "1", "2"]
+          matchActions:
+            - action: Post

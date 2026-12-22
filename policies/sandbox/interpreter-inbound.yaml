@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Interpreted procs inbound network activity" (falcosecurity/rules, Apache-2.0).
+# The names are from Falco. security_sock_graft runs when accept() hands a new connection to the process.
+# Addresses from ::ffff: on are IPv4 addresses as a dual-stack socket shows them.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: interpreter-inbound
+spec:
+  kprobes:
+    - call: security_sock_graft
+      syscall: false
+      message: "Connection accepted by an interpreter"
+      tags: ["falco-port", "maturity_sandbox", "mitre_exfiltration", "TA0011"]
+      args:
+        - index: 0
+          type: sock
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Family
+              values: ["AF_INET", "AF_INET6"]
+            - index: 0
+              operator: NotDAddr
+              values: ["127.0.0.0/8", "0.0.0.0/32", "::ffff:127.0.0.0/104", "::ffff:0.0.0.0/128"]
+          matchData:
+            - index: 0
+              operator: Equal
+              values: ["lua", "node", "perl", "perl5", "perl6", "php", "python", "python2", "python3", "ruby", "tcl"]
+          matchActions:
+            - action: Post
+    - call: security_socket_listen
+      syscall: false
+      message: "Interpreter listens for connections"
+      tags: ["falco-port", "maturity_sandbox", "mitre_exfiltration", "TA0011"]
+      args:
+        - index: 0
+          type: socket
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Family
+              values: ["AF_INET", "AF_INET6"]
+            - index: 0
+              operator: NotSAddr
+              values: ["127.0.0.0/8", "0.0.0.0/32", "::ffff:127.0.0.0/104", "::ffff:0.0.0.0/128"]
+          matchData:
+            - index: 0
+              operator: Equal
+              values: ["lua", "node", "perl", "perl5", "perl6", "php", "python", "python2", "python3", "ruby", "tcl"]
+          matchActions:
+            - action: Post

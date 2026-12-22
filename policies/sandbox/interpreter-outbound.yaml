@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Interpreted procs outbound network activity" (falcosecurity/rules, Apache-2.0).
+# The names and the private ranges are from Falco. Addresses from ::ffff: on are IPv4 addresses as a dual-stack
+# socket shows them.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: interpreter-outbound
+spec:
+  kprobes:
+    - call: security_socket_connect
+      syscall: false
+      message: "Connection from an interpreter to a public address"
+      tags: ["falco-port", "maturity_sandbox", "mitre_exfiltration", "TA0011"]
+      args:
+        - index: 1
+          type: sockaddr
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: Family
+              values: ["AF_INET", "AF_INET6"]
+            - index: 1
+              operator: NotSAddr
+              values:
+                [
+                  "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "0.0.0.0/32", "::ffff:10.0.0.0/104",
+                  "::ffff:172.16.0.0/108", "::ffff:192.168.0.0/112", "::ffff:127.0.0.0/104", "::ffff:0.0.0.0/128"
+                ]
+          matchData:
+            - index: 0
+              operator: Equal
+              values: ["lua", "node", "perl", "perl5", "perl6", "php", "python", "python2", "python3", "ruby", "tcl"]
+          matchActions:
+            - action: Post

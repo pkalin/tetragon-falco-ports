@@ -102,7 +102,7 @@ cloud-metadata-access:
   coverage: partial
   why: Sees connect() for every protocol, but not a UDP sendto without connect, which the condition of the Falco rule allows for. In our test Falco did not report one either.
   fires: []
-  events: 2
+  events: 3
 web-server-spawned-shell:
   batch: wave-1
   falco: {Web Server Spawned Shell: rules/falco-sandbox_rules.yaml}
@@ -248,3 +248,64 @@ pkexec-without-arguments:
   coverage: full
   why: The same condition, but looks at the file and not at the name, so a link named pkexec to another program is not reported.
   fires: [Drop and execute new binary in container]
+k8s-api-from-container:
+  batch: network
+  falco: {Contact K8S API Server From Container: rules/falco_rules.yaml}
+  coverage: partial
+  why: A template with one address, where Falco looks up the name of the service. Also reports the images that Falco leaves out.
+  fires: [Contact K8S API Server From Container]
+redirect-std-to-socket:
+  batch: network
+  falco: {Redirect STDOUT/STDIN to Network Connection in Container: rules/falco_rules.yaml}
+  coverage: partial
+  why: Sees dup2 and dup3, but not dup after a standard descriptor was closed. Also reports UNIX sockets.
+  fires: [Redirect STDOUT/STDIN to Network Connection in Container]
+  events: 3
+system-program-network:
+  batch: network
+  falco: {System procs network activity: rules/falco-incubating_rules.yaml}
+  coverage: wider
+  why: Also reports DNS lookups by login, which Falco leaves out.
+  fires: []
+  events: 3
+unexpected-udp:
+  batch: network
+  falco: {Unexpected UDP Traffic: rules/falco-incubating_rules.yaml}
+  coverage: wider
+  why: Looks at the remote port only. Falco also leaves out a connection whose local port is in the list.
+  fires: []
+connection-outside-subnet:
+  batch: network
+  falco: {Network Connection outside Local Subnet: rules/falco-incubating_rules.yaml}
+  coverage: partial
+  why: A template for chosen namespaces, as in Falco, whose own list is empty. Does not see a program start to listen.
+  fires: []
+  fires_all: []
+  events: 2
+unexpected-inbound-source:
+  batch: network
+  falco: {Unexpected inbound connection source: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: Sees accepted connections, not listen or UDP. Allows all private ranges and no source by domain name.
+  fires: []
+interpreter-inbound:
+  batch: network
+  falco: {Interpreted procs inbound network activity: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: Sees listen and accepted connections, not UDP.
+  fires: []
+  events: 2
+interpreter-outbound:
+  batch: network
+  falco: {Interpreted procs outbound network activity: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: Sees connect() but not a UDP packet sent without it.
+  fires: []
+  events: 2
+nodeport-connection:
+  batch: network
+  falco: {Unexpected K8s NodePort Connection: rules/falco-sandbox_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: []
+  events: 4

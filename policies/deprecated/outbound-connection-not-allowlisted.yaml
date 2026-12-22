@@ -2,6 +2,7 @@
 # Tetragon port of the Falco rule "Unexpected outbound connection destination" (falcosecurity/rules, Apache-2.0).
 # Falco has retired the rule. A template: the allowlist holds loopback and private ranges, and web ports anywhere.
 # Put your own egress rules in it.
+# Addresses from ::ffff: on are IPv4 addresses as a dual-stack socket shows them.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -22,8 +23,9 @@ spec:
               operator: NotDAddr
               values:
                 [
-                  "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10", "::1/128",
-                  "fc00::/7", "fe80::/10"
+                  "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10",
+                  "::ffff:10.0.0.0/104", "::ffff:172.16.0.0/108", "::ffff:192.168.0.0/112", "::ffff:127.0.0.0/104",
+                  "::ffff:100.64.0.0/106", "::1/128", "fc00::/7", "fe80::/10"
                 ]
             - index: 0
               operator: NotDPort

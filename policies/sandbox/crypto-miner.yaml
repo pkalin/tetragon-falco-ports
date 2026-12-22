@@ -2,6 +2,7 @@
 # Tetragon port of the Falco rules "Known Cryptominer Process Executed" and "Detect outbound connections to common
 # miner pool ports" (falcosecurity/rules, Apache-2.0). The names of the miners are from Falco. Of its ports, only
 # the ones that other services seldom use.
+# Addresses from ::ffff: on are IPv4 addresses as a dual-stack socket shows them.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -47,6 +48,10 @@ spec:
                 ]
             - index: 0
               operator: NotDAddr
-              values: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8"]
+              values:
+                [
+                  "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "::ffff:10.0.0.0/104",
+                  "::ffff:172.16.0.0/108", "::ffff:192.168.0.0/112", "::ffff:127.0.0.0/104"
+                ]
           matchActions:
             - action: Post

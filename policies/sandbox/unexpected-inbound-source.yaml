@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Unexpected inbound connection source" (falcosecurity/rules, Apache-2.0). A
+# template: Falco allows loopback and 10.0.0.0/8, the other private ranges are added so that the nodes of a
+# cluster stay quiet. Put your own sources in. security_sock_graft runs when accept() hands a new connection to
+# the process. Addresses from ::ffff: on are IPv4 addresses as a dual-stack socket shows them.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: unexpected-inbound-source
+spec:
+  kprobes:
+    - call: security_sock_graft
+      syscall: false
+      message: "Connection accepted from an unexpected address"
+      tags: ["falco-port", "maturity_sandbox", "mitre_command_and_control", "TA0011"]
+      args:
+        - index: 0
+          type: sock
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Family
+              values: ["AF_INET", "AF_INET6"]
+            - index: 0
+              operator: NotDAddr
+              values:
+                [
+                  "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "0.0.0.0/32", "::ffff:10.0.0.0/104",
+                  "::ffff:172.16.0.0/108", "::ffff:192.168.0.0/112", "::ffff:127.0.0.0/104", "::ffff:0.0.0.0/128"
+                ]
+          matchActions:
+            - action: Post

@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Contact K8S API Server From Container" (falcosecurity/rules, Apache-2.0). A
+# template: 10.96.0.1 is the address of the service kubernetes in a cluster made by kubeadm with its defaults. Put
+# in yours. The hook runs before the service address is translated. Addresses from ::ffff: on are IPv4 addresses
+# as a dual-stack socket shows them.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: k8s-api-from-container
+spec:
+  podSelector: {}
+  kprobes:
+    - call: security_socket_connect
+      syscall: false
+      message: "Connection from a container to the Kubernetes API server"
+      tags: ["falco-port", "maturity_stable", "mitre_discovery", "T1565"]
+      args:
+        - index: 1
+          type: sockaddr
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: Family
+              values: ["AF_INET", "AF_INET6"]
+            - index: 1
+              operator: SAddr
+              values: ["10.96.0.1/32", "::ffff:10.96.0.1/128"]
+          matchActions:
+            - action: Post

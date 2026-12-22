@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Unexpected UDP Traffic" (falcosecurity/rules, Apache-2.0). The ports are from
+# Falco: DNS, OpenVPN, L2TP, statsd, NTP and the ones programs use to test a route. Addresses from ::ffff: on are
+# IPv4 addresses as a dual-stack socket shows them.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: unexpected-udp
+spec:
+  kprobes:
+    - call: security_socket_connect
+      syscall: false
+      message: "UDP socket connected to an unexpected port"
+      tags: ["falco-port", "maturity_incubating", "mitre_exfiltration", "TA0011"]
+      args:
+        - index: 0
+          type: socket
+        - index: 1
+          type: sockaddr
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Protocol
+              values: ["IPPROTO_UDP"]
+            - index: 1
+              operator: Family
+              values: ["AF_INET", "AF_INET6"]
+            - index: 1
+              operator: NotSAddr
+              values: ["127.0.0.0/8", "0.0.0.0/32", "::ffff:127.0.0.0/104", "::ffff:0.0.0.0/128"]
+            - index: 1
+              operator: NotSPort
+              values:
+                [
+                  "53", "1194", "1197", "1198", "8080", "9201", "500", "1701", "4500", "10000", "8125", "123", "0",
+                  "9", "80", "3306"
+                ]
+          matchActions:
+            - action: Post
