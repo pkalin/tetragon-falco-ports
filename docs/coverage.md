@@ -9,7 +9,7 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 ## Differences that hold for every policy
 
 - **Failed calls.** A policy sees most calls when they start, so it also reports attempts that fail. Several Falco rules ask for success.
-- **Containers.** Falco asks for a container id. The policies select pods with `podSelector`, so containers outside Kubernetes are not covered, and Tetragon needs its runtime hook to see the first moments of a new container.
+- **Containers.** Falco asks for a container id. The policies select pods with `podSelector`, so containers outside Kubernetes are not covered, and Tetragon needs its runtime hook to see the first moments of a new container. That `podSelector` leaves out every host process comes from the Tetragon documentation and has not been tested here.
 - **Process names.** Both compare the name the kernel keeps for a process, at most 15 characters. Falco keeps the names of ancestors from when they started. A policy reads them live, so it misses an ancestor that has exited or renamed itself.
 - **Exceptions.** Falco's lists of trusted programs are included where the table does not say otherwise. Its exceptions by image, command line or package vendor are not.
 - **Host and user namespaces.** User ids are those of the host, for both.
