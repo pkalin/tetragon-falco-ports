@@ -1,8 +1,8 @@
-"""What opening a file and starting a program cost. Runs inside a pod, needs only Python, takes about half a minute:
+"""What opening a file and starting a program cost. Runs inside a pod, needs only Python, takes about ten seconds:
 
   kubectl -n sectest-tetragon exec -i trigger -- python3 - < tools/bench.py
 
-Run it without policies, with a batch loaded, and without again. Compare the medians, and take the difference between
+Run it three times without policies, with a batch loaded, and without again, in a pod without a CPU limit. Compare the medians, and take the difference between
 the two runs without policies as the error. It uses one core and writes only below /tmp.
 """
 import json
