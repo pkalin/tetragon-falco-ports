@@ -467,3 +467,43 @@ drift-create-in-container:
   coverage: partial
   why: Sees openat, not open, creat or openat2.
   fires: []
+search-private-keys:
+  batch: exec-3
+  falco: {Search Private Keys or Passwords: rules/falco_rules.yaml}
+  coverage: partial
+  why: Looks at fixed positions, three for grep and two for find, and at the start of the pattern or the end of the file name. Upper case headers only.
+  fires: [Search Private Keys or Passwords]
+  events: 2
+find-aws-credentials:
+  batch: exec-3
+  falco: {Find AWS Credentials: rules/falco_rules.yaml}
+  coverage: partial
+  why: Looks at fixed positions, three for grep and two for find, and at the start of the pattern in the usual spellings.
+  fires: [Find AWS Credentials]
+  events: 2
+stratum-command-line:
+  batch: exec-3
+  falco: {Detect crypto miners using the Stratum protocol: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: The address has to start one of the first five arguments, or follow --url=.
+  fires: []
+base64-decode-in-container:
+  batch: exec-3
+  falco: {Decoding Payload in Container: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: Looks at the first three arguments, and does not see -d behind another letter, as in -id.
+  fires: []
+  events: 2
+web-server-reverse-shell:
+  batch: exec-3
+  falco: {Reverse Shell from Web Server: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: Knows how the usual one-liners start, where Falco finds them anywhere in the command line. Also reports bash -e, and code that starts with import socket.
+  fires: [Drop and execute new binary in container]
+  events: 5
+interactive-reconnaissance:
+  batch: exec-3
+  falco: {Basic Interactive Reconnaissance: rules/falco-sandbox_rules.yaml}
+  coverage: wider
+  why: Also reports a command that a script runs in the terminal. Falco wants the leader of a process group.
+  fires: []

@@ -57,6 +57,13 @@ SHARED = """\
 - **Exceptions.** Falco's lists of trusted programs are included where the table does not say otherwise. Its exceptions by image, command line or package vendor are not.
 - **Host and user namespaces.** User ids are those of the host, for both.""".splitlines()
 
+NOT_PORTED = {
+    "Launch Disallowed Container": "A policy can select containers by image, but like `podSelector` that misses the start of the container. An admission policy fits better.",
+    "Program run with disallowed http proxy env": "Needs the environment of the new program. A string filter ends at the first variable.",
+    "Potential Local Privilege Escalation via Environment Variables Misuse": "Needs the environment of the new program, where `GLIBC_TUNABLES` can be anywhere. A string filter ends at the first variable.",
+    "Java Process Class File Download": "Needs the bytes that recvfrom returned. A filter on the return sees the number of bytes, not what they are.",
+}
+
 
 def category(port):
     """The folder of a policy: the ruleset its Falco rule comes from, the most mature one if there are several."""
@@ -71,6 +78,11 @@ def table(ports):
     for c, file in CATEGORIES.items():
         if c != "deprecated":
             out.append(f"| {c} | {locked.count(file)} | {ported.count(file)} |")
+    done = {r for p in ports.values() for r in p["falco"]}
+    left = [r for r in json.loads(LOCK.read_text())["rules"] if r not in done and r not in NOT_PORTED]
+    out += ["", "## Not ported", "", "| Falco rule | Why |", "| --- | --- |", *(f"| {r} | {why} |" for r, why in sorted(NOT_PORTED.items()))]
+    if left:
+        out += ["", f"Still open: {', '.join(sorted(left))}."]
     for c in [*CATEGORIES, "extra"]:
         rows = {n: p for n, p in ports.items() if category(p) == c}
         if not rows:
@@ -135,6 +147,8 @@ def check_repo(ports, write):
     for name, p in ports.items():
         if p["coverage"] not in ("full", "partial", "wider", "none") or not p["why"]:
             errors.append(f"{name}: bad coverage or no reason")
+    known = json.loads(LOCK.read_text())["rules"]
+    errors += [f"{r!r}: not ported, but no such rule is open" for r in NOT_PORTED if r not in known or any(r in p["falco"] for p in ports.values())]
     want = table(ports)
     if write:
         TABLE.write_text(want)

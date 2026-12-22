@@ -25,7 +25,7 @@ For F, measure the same workload four times: with and without the batches `files
 | --- | --- |
 | `spike` | The first ones, without hooks on file access. |
 | `wave-1` | The second set, without hooks on file access. |
-| `exec-1`, `exec-2` | Programs recognised by name, parent or arguments. |
+| `exec-1`, `exec-2`, `exec-3` | Programs recognised by name, parent or arguments. |
 | `network` | Connections, by program, address or port. |
 | `paths` | Changes to names and modes, and paths as they were typed. |
 | `files-read`, `files-write` | Every policy with a hook on the opening of files. |

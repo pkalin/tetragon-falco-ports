@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Detect crypto miners using the Stratum protocol" (falcosecurity/rules,
+# Apache-2.0). An argument that starts with a Stratum address, or --url= with one, among the first five.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: stratum-command-line
+spec:
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "Program started with a Stratum address"
+      tags: ["falco-port", "maturity_sandbox", "mitre_impact", "T1496"]
+      selectors:
+        - matchCmdArgs:
+            - index: 0
+              operator: Prefix
+              values:
+                [
+                  "stratum+tcp", "stratum2+tcp", "stratum+ssl", "stratum2+ssl", "--url=stratum+tcp",
+                  "--url=stratum2+tcp", "--url=stratum+ssl", "--url=stratum2+ssl"
+                ]
+          matchActions:
+            - action: Post
+        - matchCmdArgs:
+            - index: 1
+              operator: Prefix
+              values:
+                [
+                  "stratum+tcp", "stratum2+tcp", "stratum+ssl", "stratum2+ssl", "--url=stratum+tcp",
+                  "--url=stratum2+tcp", "--url=stratum+ssl", "--url=stratum2+ssl"
+                ]
+          matchActions:
+            - action: Post
+        - matchCmdArgs:
+            - index: 2
+              operator: Prefix
+              values:
+                [
+                  "stratum+tcp", "stratum2+tcp", "stratum+ssl", "stratum2+ssl", "--url=stratum+tcp",
+                  "--url=stratum2+tcp", "--url=stratum+ssl", "--url=stratum2+ssl"
+                ]
+          matchActions:
+            - action: Post
+        - matchCmdArgs:
+            - index: 3
+              operator: Prefix
+              values:
+                [
+                  "stratum+tcp", "stratum2+tcp", "stratum+ssl", "stratum2+ssl", "--url=stratum+tcp",
+                  "--url=stratum2+tcp", "--url=stratum+ssl", "--url=stratum2+ssl"
+                ]
+          matchActions:
+            - action: Post
+        - matchCmdArgs:
+            - index: 4
+              operator: Prefix
+              values:
+                [
+                  "stratum+tcp", "stratum2+tcp", "stratum+ssl", "stratum2+ssl", "--url=stratum+tcp",
+                  "--url=stratum2+tcp", "--url=stratum+ssl", "--url=stratum2+ssl"
+                ]
+          matchActions:
+            - action: Post

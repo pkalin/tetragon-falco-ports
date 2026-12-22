@@ -16,9 +16,20 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 
 | Category | Falco rules | Ported |
 | --- | --- | --- |
-| stable | 25 | 20 |
+| stable | 25 | 22 |
 | incubating | 31 | 24 |
-| sandbox | 39 | 30 |
+| sandbox | 39 | 34 |
+
+## Not ported
+
+| Falco rule | Why |
+| --- | --- |
+| Java Process Class File Download | Needs the bytes that recvfrom returned. A filter on the return sees the number of bytes, not what they are. |
+| Launch Disallowed Container | A policy can select containers by image, but like `podSelector` that misses the start of the container. An admission policy fits better. |
+| Potential Local Privilege Escalation via Environment Variables Misuse | Needs the environment of the new program, where `GLIBC_TUNABLES` can be anywhere. A string filter ends at the first variable. |
+| Program run with disallowed http proxy env | Needs the environment of the new program. A string filter ends at the first variable. |
+
+Still open: Change thread namespace, Container Run as Root User, Debugfs Launched in Privileged Container, Detect release_agent File Container Escapes, Launch Excessively Capable Container, Launch Privileged Container, Launch Sensitive Mount Container, Mount Launched in Privileged Container, Privileged Container Device Access, System user interactive, User mgmt binaries.
 
 ## Stable
 
@@ -30,6 +41,7 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 | [`drop-and-execute`](../policies/stable/drop-and-execute.yaml) | Drop and execute new binary in container | partial | Falco knows the binary was written after the container started (overlay upper layer). This matches the usual writable directories by path. |
 | [`execution-from-dev-shm`](../policies/stable/execution-from-dev-shm.yaml) | Execution from /dev/shm | partial | Misses a relative path given to a shell or an interpreter that runs in /dev/shm (python3 ./x.py). Also reports the images that Falco leaves out. |
 | [`fileless-execution-memfd`](../policies/stable/fileless-execution-memfd.yaml) | Fileless execution via memfd_create | full | The same condition, with crun left out as well as runc. A file on disk whose name starts with "memfd:" would match too. |
+| [`find-aws-credentials`](../policies/stable/find-aws-credentials.yaml) | Find AWS Credentials | partial | Looks at fixed positions, three for grep and two for find, and at the start of the pattern in the usual spellings. |
 | [`hardlink-to-sensitive-file`](../policies/stable/hardlink-to-sensitive-file.yaml) | Create Hardlink Over Sensitive Files | full | The same condition. On arm64 one entry has to go, see the policy. |
 | [`k8s-api-from-container`](../policies/stable/k8s-api-from-container.yaml) | Contact K8S API Server From Container | partial | A template with one address, where Falco looks up the name of the service. Also reports the images that Falco leaves out. |
 | [`kernel-module-load`](../policies/stable/kernel-module-load.yaml) | Linux Kernel Module Injection Detected | wider | Also reports a caller without CAP_SYS_MODULE, such as the trigger pod, which Falco leaves out. |
@@ -40,6 +52,7 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 | [`read-sensitive-file-by-server`](../policies/stable/read-sensitive-file-by-server.yaml) | Read sensitive file trusted after startup | wider | A policy cannot tell the age of a process, so it also reports the first five seconds. Falco leaves them out. |
 | [`redirect-std-to-socket`](../policies/stable/redirect-std-to-socket.yaml) | Redirect STDOUT/STDIN to Network Connection in Container | partial | Sees dup2 and dup3, but not dup after a standard descriptor was closed. Also reports UNIX sockets. |
 | [`run-shell-untrusted`](../policies/stable/run-shell-untrusted.yaml) | Run shell untrusted | partial | Looks at three ancestors, Falco at all. Misses the Java servers, which Falco knows by command line. Has none of the exceptions by command line or for unicorn and package managers. |
+| [`search-private-keys`](../policies/stable/search-private-keys.yaml) | Search Private Keys or Passwords | partial | Looks at fixed positions, three for grep and two for find, and at the start of the pattern or the end of the file name. Upper case headers only. |
 | [`ssh-non-standard-port`](../policies/stable/ssh-non-standard-port.yaml) | Disallowed SSH Connection Non Standard Port | full | The same condition. |
 | [`symlink-to-sensitive-file`](../policies/stable/symlink-to-sensitive-file.yaml) | Create Symlink Over Sensitive Files | full | The same condition. On arm64 one entry has to go, see the policy. |
 | [`terminal-shell-in-container`](../policies/stable/terminal-shell-in-container.yaml) | Terminal shell in container | full | The same condition. |
@@ -75,6 +88,7 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 
 | Policy | Falco rule | Coverage | Why |
 | --- | --- | --- | --- |
+| [`base64-decode-in-container`](../policies/sandbox/base64-decode-in-container.yaml) | Decoding Payload in Container | partial | Looks at the first three arguments, and does not see -d behind another letter, as in -id. |
 | [`create-hidden-file`](../policies/sandbox/create-hidden-file.yaml) | Create Hidden Files or Directories | full | The same condition. |
 | [`crypto-miner`](../policies/sandbox/crypto-miner.yaml) | Known Cryptominer Process Executed<br>Detect outbound connections to common miner pool ports | partial | The same miners. The network half matches 17 of 29 ports and leaves out 80 and 443, which Falco has for the domains of known pools. TCP only, any public address where Falco asks for such a domain, and no attempt that fails for want of a route. |
 | [`drift-chmod-in-container`](../policies/sandbox/drift-chmod-in-container.yaml) | Container Drift Detected (chmod) | full | The same condition, and fchmodat2 as well. |
@@ -82,6 +96,7 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 | [`gpu-device-in-container`](../policies/sandbox/gpu-device-in-container.yaml) | Container Accessing GPU Device | full | The same condition. Tested with a plain file, not with a GPU. |
 | [`gpu-management-tool-in-container`](../policies/sandbox/gpu-management-tool-in-container.yaml) | GPU Management Tool Run in Container | full | The same condition. |
 | [`host-path-access-in-container`](../policies/sandbox/host-path-access-in-container.yaml) | Container Access to Host Sensitive Paths | full | The same condition. |
+| [`interactive-reconnaissance`](../policies/sandbox/interactive-reconnaissance.yaml) | Basic Interactive Reconnaissance | wider | Also reports a command that a script runs in the terminal. Falco wants the leader of a process group. |
 | [`interpreter-inbound`](../policies/sandbox/interpreter-inbound.yaml) | Interpreted procs inbound network activity | partial | Sees listen and accepted connections, not UDP. |
 | [`interpreter-outbound`](../policies/sandbox/interpreter-outbound.yaml) | Interpreted procs outbound network activity | partial | Sees connect() but not a UDP packet sent without it. |
 | [`kubernetes-client-in-container`](../policies/sandbox/kubernetes-client-in-container.yaml) | Kubernetes Client Tool Launched in Container | wider | Also reports the three images that Falco leaves out. |
@@ -92,10 +107,12 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 | [`npm-install-network-tool`](../policies/sandbox/npm-install-network-tool.yaml) | Network Tool Executed During NPM Package Install | partial | Any Node.js program above the tool counts, not only a package manager, and only node and bun in the usual paths. |
 | [`pkexec-without-arguments`](../policies/sandbox/pkexec-without-arguments.yaml) | Polkit Local Privilege Escalation Vulnerability (CVE-2021-4034) | full | The same condition, but looks at the file and not at the name, so a link named pkexec to another program is not reported. |
 | [`read-shell-config`](../policies/sandbox/read-shell-config.yaml) | Read Shell Configuration File | wider | Also covers subdirectories of /etc/zsh. |
+| [`stratum-command-line`](../policies/sandbox/stratum-command-line.yaml) | Detect crypto miners using the Stratum protocol | partial | The address has to start one of the first five arguments, or follow --url=. |
 | [`sudo-heap-overflow`](../policies/sandbox/sudo-heap-overflow.yaml) | Sudo Potential Privilege Escalation | partial | Expects the option first and an argument that ends in a backslash second. Misses a backslash followed by a space inside the argument. |
 | [`unexpected-inbound-source`](../policies/sandbox/unexpected-inbound-source.yaml) | Unexpected inbound connection source | partial | Sees accepted connections, not listen or UDP. Allows all private ranges and no source by domain name. |
 | [`update-package-repository`](../policies/sandbox/update-package-repository.yaml) | Update Package Repository | wider | Leaves out children of a package manager for two generations, where Falco does for four. Also covers other files below /etc/apt, and directories inside it. |
 | [`userfaultfd-by-non-root`](../policies/sandbox/userfaultfd-by-non-root.yaml) | Unprivileged Delegation of Page Faults Handling to a Userspace Process | full | The same condition. |
+| [`web-server-reverse-shell`](../policies/sandbox/web-server-reverse-shell.yaml) | Reverse Shell from Web Server | partial | Knows how the usual one-liners start, where Falco finds them anywhere in the command line. Also reports bash -e, and code that starts with import socket. |
 | [`web-server-spawned-shell`](../policies/sandbox/web-server-spawned-shell.yaml) | Web Server Spawned Shell | wider | Also reports health checks and sh -c /usr/bin/..., which Falco leaves out by their command line. |
 | [`web-server-suspicious-child`](../policies/sandbox/web-server-suspicious-child.yaml) | Web Server Spawned Suspicious Child Process | wider | Also reports command lines with healthcheck or status, which Falco leaves out. |
 | [`write-below-binary-dir`](../policies/sandbox/write-below-binary-dir.yaml) | Write below binary dir | wider | Also covers subdirectories and /usr/local, which Falco leaves out. |

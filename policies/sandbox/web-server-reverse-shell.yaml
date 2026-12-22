@@ -1,0 +1,110 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Reverse Shell from Web Server" (falcosecurity/rules, Apache-2.0). Two shapes
+# below a web server: bash -i or nc -e with the server among the three nearest ancestors, and a shell or
+# interpreter whose second argument starts like a reverse shell, with the server among the two nearest. The names
+# of the servers are matched by their start, so php-fpm8.4 counts too.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: web-server-reverse-shell
+spec:
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "Command line of a reverse shell below a web server"
+      tags: ["falco-port", "maturity_sandbox", "mitre_execution", "T1059"]
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+        - index: 1
+          type: string
+          source: current_task
+          resolve: real_parent.comm
+        - index: 2
+          type: string
+          source: current_task
+          resolve: real_parent.real_parent.comm
+        - index: 3
+          type: string
+          source: current_task
+          resolve: real_parent.real_parent.real_parent.comm
+      selectors:
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["bash", "nc", "ncat"]
+            - index: 1
+              operator: Prefix
+              values: ["nginx", "httpd", "apache", "lighttpd", "php", "gunicorn", "uwsgi"]
+          matchCmdArgs:
+            - index: 0
+              operator: Equal
+              values: ["-i", "-e"]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["bash", "nc", "ncat"]
+            - index: 2
+              operator: Prefix
+              values: ["nginx", "httpd", "apache", "lighttpd", "php", "gunicorn", "uwsgi"]
+          matchCmdArgs:
+            - index: 0
+              operator: Equal
+              values: ["-i", "-e"]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["bash", "nc", "ncat"]
+            - index: 3
+              operator: Prefix
+              values: ["nginx", "httpd", "apache", "lighttpd", "php", "gunicorn", "uwsgi"]
+          matchCmdArgs:
+            - index: 0
+              operator: Equal
+              values: ["-i", "-e"]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["ash", "bash", "csh", "ksh", "sh", "tcsh", "zsh", "dash", "python", "python3", "perl"]
+            - index: 1
+              operator: Prefix
+              values: ["nginx", "httpd", "apache", "lighttpd", "php", "gunicorn", "uwsgi"]
+          matchCmdArgs:
+            - index: 1
+              operator: Prefix
+              values:
+                [
+                  "import socket", "use Socket", "bash -i", "/bin/bash -i", "exec bash -i", "exec /bin/bash -i", "bash
+                  -c 'bash -i", "bash -c \"bash -i", "nc -e", "ncat -e", "python -c 'import socket", "python3 -c
+                  'import socket", "perl -e 'use Socket", "ruby -rsocket", "mkfifo /tmp/", "rm /tmp/f;mkfifo /tmp/",
+                  "rm -f /tmp/f;mkfifo /tmp/"
+                ]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["ash", "bash", "csh", "ksh", "sh", "tcsh", "zsh", "dash", "python", "python3", "perl"]
+            - index: 2
+              operator: Prefix
+              values: ["nginx", "httpd", "apache", "lighttpd", "php", "gunicorn", "uwsgi"]
+          matchCmdArgs:
+            - index: 1
+              operator: Prefix
+              values:
+                [
+                  "import socket", "use Socket", "bash -i", "/bin/bash -i", "exec bash -i", "exec /bin/bash -i", "bash
+                  -c 'bash -i", "bash -c \"bash -i", "nc -e", "ncat -e", "python -c 'import socket", "python3 -c
+                  'import socket", "perl -e 'use Socket", "ruby -rsocket", "mkfifo /tmp/", "rm /tmp/f;mkfifo /tmp/",
+                  "rm -f /tmp/f;mkfifo /tmp/"
+                ]
+          matchActions:
+            - action: Post

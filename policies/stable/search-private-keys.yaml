@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Search Private Keys or Passwords" (falcosecurity/rules, Apache-2.0). grep for
+# the header of a private key, or find for the usual file names. An argument filter looks at one position: grep is
+# covered with up to two options before the pattern, find with a name after one directory, and with one more test
+# in between.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: search-private-keys
+spec:
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "Search for private keys"
+      tags: ["falco-port", "maturity_stable", "mitre_credential_access", "T1552.001"]
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["grep", "egrep", "fgrep"]
+          matchCmdArgs:
+            - index: 0
+              operator: Prefix
+              values:
+                [
+                  "BEGIN PRIVATE", "BEGIN OPENSSH PRIVATE", "BEGIN RSA PRIVATE", "BEGIN DSA PRIVATE", "BEGIN EC
+                  PRIVATE", "-----BEGIN PRIVATE", "-----BEGIN OPENSSH PRIVATE", "-----BEGIN RSA PRIVATE", "-----BEGIN
+                  DSA PRIVATE", "-----BEGIN EC PRIVATE"
+                ]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["grep", "egrep", "fgrep"]
+          matchCmdArgs:
+            - index: 1
+              operator: Prefix
+              values:
+                [
+                  "BEGIN PRIVATE", "BEGIN OPENSSH PRIVATE", "BEGIN RSA PRIVATE", "BEGIN DSA PRIVATE", "BEGIN EC
+                  PRIVATE", "-----BEGIN PRIVATE", "-----BEGIN OPENSSH PRIVATE", "-----BEGIN RSA PRIVATE", "-----BEGIN
+                  DSA PRIVATE", "-----BEGIN EC PRIVATE"
+                ]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["grep", "egrep", "fgrep"]
+          matchCmdArgs:
+            - index: 2
+              operator: Prefix
+              values:
+                [
+                  "BEGIN PRIVATE", "BEGIN OPENSSH PRIVATE", "BEGIN RSA PRIVATE", "BEGIN DSA PRIVATE", "BEGIN EC
+                  PRIVATE", "-----BEGIN PRIVATE", "-----BEGIN OPENSSH PRIVATE", "-----BEGIN RSA PRIVATE", "-----BEGIN
+                  DSA PRIVATE", "-----BEGIN EC PRIVATE"
+                ]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["find"]
+          matchCmdArgs:
+            - index: 2
+              operator: Postfix
+              values: ["id_rsa", "id_rsa*", "id_dsa", "id_dsa*", "id_ed25519", "id_ed25519*", "id_ecdsa", "id_ecdsa*"]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["find"]
+          matchCmdArgs:
+            - index: 4
+              operator: Postfix
+              values: ["id_rsa", "id_rsa*", "id_dsa", "id_dsa*", "id_ed25519", "id_ed25519*", "id_ecdsa", "id_ecdsa*"]
+          matchActions:
+            - action: Post

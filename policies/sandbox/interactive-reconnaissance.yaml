@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Basic Interactive Reconnaissance" (falcosecurity/rules, Apache-2.0). The names
+# are from Falco. The pointer to the terminal is 0 for a process without one.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: interactive-reconnaissance
+spec:
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "Reconnaissance command in a terminal"
+      tags: ["falco-port", "maturity_sandbox", "mitre_reconnaissance", "TA0043"]
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+        - index: 1
+          type: uint64
+          source: current_task
+          resolve: signal.tty
+      selectors:
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["w", "whoami", "id", "who", "uname"]
+            - index: 1
+              operator: NotEqual
+              values: ["0"]
+          matchActions:
+            - action: Post

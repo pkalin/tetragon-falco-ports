@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Decoding Payload in Container" (falcosecurity/rules, Apache-2.0). base64 with
+# -d or --decode among its first three arguments.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: base64-decode-in-container
+spec:
+  podSelector: {}
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "base64 decodes something in a container"
+      tags: ["falco-port", "maturity_sandbox", "mitre_command_and_control", "T1132"]
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["base64"]
+          matchCmdArgs:
+            - index: 0
+              operator: Prefix
+              values: ["-d", "--d"]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["base64"]
+          matchCmdArgs:
+            - index: 1
+              operator: Prefix
+              values: ["-d", "--d"]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["base64"]
+          matchCmdArgs:
+            - index: 2
+              operator: Prefix
+              values: ["-d", "--d"]
+          matchActions:
+            - action: Post
