@@ -4,7 +4,7 @@
 
 Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 41 of the 95 rules are ported so far.
 
-Of the 37 ports, 17 use the same condition, 6 report more and 14 miss something. [docs/coverage.md](docs/coverage.md) has the reason for each, and the differences that hold for all of them. The policies were rewritten to compare process names, as Falco does, and the new versions have not run on a cluster yet.
+Of the 37 ports, 17 use the same condition, 6 report more and 14 miss something. [docs/coverage.md](docs/coverage.md) has the reason for each, and the differences that hold for all of them. All 38 policies load on Tetragon 1.8.0 and pass their tests, see [docs/results.md](docs/results.md).
 
 ## Use
 

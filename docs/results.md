@@ -1,10 +1,25 @@
 # Results
 
-## Programs, 2026-12-22
+## All 38 policies, 2026-12-22
+
+The policies as they are here, with Tetragon 1.8.0 and Falco 0.45.2 on two nodes with kernel 7.0, all Falco rulesets loaded and `rule_matching: all`: [86 of 86 cases passed](../results/2026-12-22-names.tsv). These are 38 triggers, 38 lookalikes and 10 known misses, and no policy reported anything outside the trigger pod.
+
+The table joins two runs. 25 policies ran once. The other 13 were changed after the first run, or their tests were, and ran again. In the first run three policies did not load:
+
+- `cloud-metadata-access` used `DAddr`. A `sockaddr` holds one address, and Tetragon only knows `SAddr` for it. On `security_socket_connect` that is the destination.
+- `run-shell-untrusted` and `download-tool-in-container` had 12 and 9 lists of strings on one hook. Tetragon has room for eight, and the ninth fails with "key too big for map". `tools/check` now counts them.
+
+Tetragon warns that the mode in `setuid-bit-set` is a `umode_t` and not an `int`. The policy loads and reports both bits.
+
+The agent used about 300 MiB with the 11 policies of the second run that have no hook on file access, and 177 MiB with the two that have one.
+
+Not tested: host processes, IPv6, arm64, and other kernels.
+
+## Programs, first version, 2026-12-22
 
 The 14 policies of the batches `exec-1` and `exec-2`, on the same cluster as below: [39 of 39 cases passed](../results/2026-12-22-exec.tsv), with a second run of `terminal-shell-in-container` among them.
 
-A test on the side then showed that `matchBinaries` compares the path of the resolved file. A tool that is a link, as every tool on Alpine is a link to BusyBox, would therefore be missed, although the event shows the name it was called by. The process name (`comm`), read with `matchData`, follows links and scripts, and `real_parent.comm` does the same for the ancestors. All policies that look for a program by name were rewritten that way, and the ones for containers now use `podSelector`. The rewritten policies have not run yet.
+A test on the side then showed that `matchBinaries` compares the path of the resolved file. A tool that is a link, as every tool on Alpine is a link to BusyBox, would therefore be missed, although the event shows the name it was called by. The process name (`comm`), read with `matchData`, follows links and scripts, and `real_parent.comm` does the same for the ancestors. All policies that look for a program by name were rewritten that way, and the ones for containers now use `podSelector`. Their results are above.
 
 ## All rulesets, 2026-12-22
 

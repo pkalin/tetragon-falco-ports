@@ -1,0 +1,87 @@
+policy	case	result	tetragon_own_policy	tetragon_other_policies	falco_rules	problem
+authorized-keys-write	negative	pass	0		Read ssh information 1, Write below monitored dir 1	
+authorized-keys-write	trigger	pass	2		Adding ssh keys to authorized_keys 1, Read ssh information 1, Write below monitored dir 1	
+bpf-program-load	negative	pass	0			
+bpf-program-load	trigger	pass	1		BPF Program Not Profiled 1	
+bulk-data-removal	negative	pass	0			
+bulk-data-removal	trigger	pass	1		Remove Bulk Data from Disk 1	
+cloud-metadata-access	negative	pass	0			
+cloud-metadata-access	trigger	pass	2		Contact EC2 Instance Metadata Service From Container 2, Contact cloud metadata service from container 2	
+crypto-miner	negative	pass	0			
+crypto-miner	trigger	pass	2	drop-and-execute 1	Drop and execute new binary in container 1, Known Cryptominer Process Executed 1	
+db-program-spawned-process	negative	pass	0			
+db-program-spawned-process	trigger	pass	1		DB program spawned process 1, Drop and execute new binary in container 1, Write below monitored dir 1	
+download-tool-in-container	miss	pass	0		Drop and execute new binary in container 1, Launch Ingress Remote File Copy Tools in Container 1, Write below monitored dir 1	
+download-tool-in-container	negative	pass	0		Drop and execute new binary in container 1, Write below monitored dir 1	
+download-tool-in-container	trigger	pass	1		Drop and execute new binary in container 1, Launch Ingress Remote File Copy Tools in Container 1, Write below monitored dir 1	
+drop-and-execute	miss	pass	0		Drop and execute new binary in container 1	
+drop-and-execute	negative	pass	0			
+drop-and-execute	trigger	pass	2		Drop and execute new binary in container 2	
+execution-from-dev-shm	miss	pass	0		Execution from /dev/shm 1	
+execution-from-dev-shm	negative	pass	0			
+execution-from-dev-shm	trigger	pass	2		Execution from /dev/shm 2	
+fileless-execution-memfd	negative	pass	0			
+fileless-execution-memfd	trigger	pass	1		Fileless execution via memfd_create 1	
+gpu-management-tool-in-container	negative	pass	0			
+gpu-management-tool-in-container	trigger	pass	1		GPU Management Tool Run in Container 1, Write below monitored dir 1	
+hardlink-to-sensitive-file	negative	pass	0			
+hardlink-to-sensitive-file	trigger	pass	1		Create Hardlink Over Sensitive Files 1	
+kernel-module-load	negative	pass	0			
+kernel-module-load	trigger	pass	1			
+kubernetes-client-in-container	negative	pass	0			
+kubernetes-client-in-container	trigger	pass	1		Drop and execute new binary in container 1, Kubernetes Client Tool Launched in Container 1, Write below monitored dir 1	
+netcat-remote-shell	miss	pass	0		Drop and execute new binary in container 1, Launch Suspicious Network Tool in Container 1, Netcat Remote Code Execution in Container 1, Write below monitored dir 1	
+netcat-remote-shell	negative	pass	0		Drop and execute new binary in container 1, Launch Suspicious Network Tool in Container 1, Write below monitored dir 1	
+netcat-remote-shell	trigger	pass	1		Drop and execute new binary in container 1, Launch Suspicious Network Tool in Container 1, Netcat Remote Code Execution in Container 1, Write below monitored dir 1	
+network-tool-launched	negative	pass	0			
+network-tool-launched	trigger	pass	1		Launch Suspicious Network Tool in Container 1	
+npm-install-network-tool	miss	pass	0	network-tool-launched 1, package-manager-in-container 1	Drop and execute new binary in container 6, Launch Package Management Process in Container 1, Launch Suspicious Network Tool in Container 1, Network Tool Executed During NPM Package Install 1, Write below monitored dir 2	
+npm-install-network-tool	negative	pass	0	network-tool-launched 1	Drop and execute new binary in container 1, Launch Suspicious Network Tool in Container 1, Write below monitored dir 1	
+npm-install-network-tool	trigger	pass	1	network-tool-launched 1, package-manager-in-container 1	Drop and execute new binary in container 6, Launch Package Management Process in Container 1, Launch Suspicious Network Tool in Container 1, Network Tool Executed During NPM Package Install 1, Write below monitored dir 3	
+outbound-connection-not-allowlisted	negative	pass	0			
+outbound-connection-not-allowlisted	trigger	pass	1			
+package-manager-in-container	negative	pass	0			
+package-manager-in-container	trigger	pass	1		Launch Package Management Process in Container 1	
+packet-socket-in-container	negative	pass	0			
+packet-socket-in-container	trigger	pass	1		Packet socket created in container 1	
+pkexec-without-arguments	negative	pass	0		Drop and execute new binary in container 1, Write below monitored dir 1	
+pkexec-without-arguments	trigger	pass	1		Drop and execute new binary in container 1, Polkit Local Privilege Escalation Vulnerability (CVE-2021-4034) 1, Write below monitored dir 1	
+ptrace-attach	negative	pass	0			
+ptrace-attach	trigger	pass	2		PTRACE anti-debug attempt 1, PTRACE attached to process 1	
+read-sensitive-file	negative	pass	0			
+read-sensitive-file	trigger	pass	2		Read sensitive file untrusted 1	
+remote-file-copy-in-container	negative	pass	0			
+remote-file-copy-in-container	trigger	pass	1		Drop and execute new binary in container 1, Launch Remote File Copy Tools in Container 1, Write below monitored dir 1	
+run-shell-untrusted	miss	pass	0		Drop and execute new binary in container 5, Run shell untrusted 1, Write below monitored dir 1	
+run-shell-untrusted	negative	pass	0		Drop and execute new binary in container 1, Write below monitored dir 1	
+run-shell-untrusted	trigger	pass	3		Drop and execute new binary in container 13, Run shell untrusted 3, Write below monitored dir 1	
+serviceaccount-token-read	negative	pass	0			
+serviceaccount-token-read	trigger	pass	1			
+setuid-bit-set	negative	pass	0		Write below monitored dir 1	
+setuid-bit-set	trigger	pass	2		Set Setuid or Setgid bit 2, Write below monitored dir 1	
+setuid-to-root	miss	pass	0		Non sudo setuid 2	
+setuid-to-root	negative	pass	0		Non sudo setuid 1	
+setuid-to-root	trigger	pass	1		Non sudo setuid 2	
+ssh-non-standard-port	negative	pass	0		Drop and execute new binary in container 1, Write below monitored dir 1	
+ssh-non-standard-port	trigger	pass	1		Disallowed SSH Connection Non Standard Port 1, Drop and execute new binary in container 1, Write below monitored dir 1	
+sudo-heap-overflow	miss	pass	0		Drop and execute new binary in container 1, Sudo Potential Privilege Escalation 1, Write below monitored dir 1	
+sudo-heap-overflow	negative	pass	0		Drop and execute new binary in container 1, Write below monitored dir 1	
+sudo-heap-overflow	trigger	pass	1		Drop and execute new binary in container 1, Sudo Potential Privilege Escalation 1, Write below monitored dir 1	
+symlink-to-sensitive-file	negative	pass	0			
+symlink-to-sensitive-file	trigger	pass	1		Create Symlink Over Sensitive Files 1	
+terminal-shell-in-container	negative	pass	0			
+terminal-shell-in-container	trigger	pass	1		Terminal shell in container 1	
+unshare-without-capability	negative	pass	0			
+unshare-without-capability	trigger	pass	2		Change namespace privileges via unshare 1	
+userfaultfd-by-non-root	negative	pass	0			
+userfaultfd-by-non-root	trigger	pass	1		Non sudo setuid 1, Unprivileged Delegation of Page Faults Handling to a Userspace Process 1	
+web-server-spawned-shell	negative	pass	0			
+web-server-spawned-shell	trigger	pass	3	run-shell-untrusted 3	Drop and execute new binary in container 13, Run shell untrusted 3, Web Server Spawned Shell 3, Write below monitored dir 1	
+web-server-suspicious-child	negative	pass	0		Drop and execute new binary in container 1, Write below monitored dir 1	
+web-server-suspicious-child	trigger	pass	3		Drop and execute new binary in container 13, Web Server Spawned Suspicious Child Process 3, Write below monitored dir 1	
+write-below-binary-dir	miss	pass	0		Modify binary dirs 1, Write below binary dir 1	
+write-below-binary-dir	negative	pass	0			
+write-below-binary-dir	trigger	pass	1		Modify binary dirs 1, Write below binary dir 1	
+write-below-etc	miss	pass	0		Write below etc 1	
+write-below-etc	negative	pass	0			
+write-below-etc	trigger	pass	2		Write below etc 2	
