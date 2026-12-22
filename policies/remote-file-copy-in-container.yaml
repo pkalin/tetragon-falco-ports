@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Launch Remote File Copy Tools in Container" (falcosecurity/rules, Apache-2.0).
+# The names are from Falco.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: remote-file-copy-in-container
+spec:
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "Remote file copy tool started in a container"
+      tags: ["falco-port", "mitre_exfiltration", "T1020"]
+      selectors:
+        - matchNamespaces:
+            - namespace: Pid
+              operator: NotIn
+              values: [host_ns]
+          matchBinaries:
+            - operator: Postfix
+              values: ["/rsync", "/scp", "/sftp", "/dcp"]
+          matchActions:
+            - action: Post

@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Polkit Local Privilege Escalation Vulnerability (CVE-2021-4034)"
+# (falcosecurity/rules, Apache-2.0). The kernel counts the program name, so fewer than two means no arguments. The
+# process in the event is the one that calls pkexec.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: pkexec-without-arguments
+spec:
+  kprobes:
+    - call: security_bprm_creds_from_file
+      syscall: false
+      message: "pkexec called without arguments, as CVE-2021-4034 does"
+      tags: ["falco-port", "mitre_privilege_escalation", "TA0004"]
+      args:
+        - index: 0
+          type: int
+          resolve: argc
+        - index: 1
+          type: file
+      data:
+        # The login uid is unset (-1) for a process that no login started.
+        - index: 0
+          type: int
+          source: current_task
+          resolve: loginuid.val
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: LessThan
+              values: ["2"]
+            - index: 1
+              operator: Postfix
+              values: ["/pkexec"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values: ["0"]
+          matchActions:
+            - action: Post

@@ -152,3 +152,89 @@ ssh-non-standard-port:
   coverage: full
   why: The same condition.
   fires: [Disallowed SSH Connection Non Standard Port, Drop and execute new binary in container]
+run-shell-untrusted:
+  batch: exec-1
+  falco: {Run shell untrusted: rules/falco_rules.yaml}
+  coverage: partial
+  why: Looks at the parent only, and has none of the exceptions for known command lines. Falco goes up every generation.
+  fires: [Run shell untrusted, Drop and execute new binary in container]
+db-program-spawned-process:
+  batch: exec-1
+  falco: {DB program spawned process: rules/falco-incubating_rules.yaml}
+  coverage: full
+  why: The same condition, without the exception for WAL-E backups.
+  fires: [Drop and execute new binary in container]
+web-server-suspicious-child:
+  batch: exec-1
+  falco: {Web Server Spawned Suspicious Child Process: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: Looks at the parent only. Falco goes up three generations and leaves out health checks by their command line.
+  fires: [Drop and execute new binary in container]
+bulk-data-removal:
+  batch: exec-1
+  falco: {Remove Bulk Data from Disk: rules/falco_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: [Remove Bulk Data from Disk]
+package-manager-in-container:
+  batch: exec-1
+  falco: {Launch Package Management Process in Container: rules/falco-incubating_rules.yaml}
+  coverage: partial
+  why: Misses package managers that are scripts, such as pip and npm, because Tetragon sees the interpreter. Leaves out children of a package manager only one generation down.
+  fires: []
+network-tool-launched:
+  batch: exec-1
+  falco: {Launch Suspicious Network Tool in Container: rules/falco-incubating_rules.yaml, Launch Suspicious Network Tool on Host: rules/falco-incubating_rules.yaml}
+  coverage: partial
+  why: Misses a tool that is a script, such as mitmproxy. The host case is not tested.
+  fires: [Drop and execute new binary in container]
+  fires_all: [Launch Suspicious Network Tool in Container, Drop and execute new binary in container]
+npm-install-network-tool:
+  batch: exec-1
+  falco: {Network Tool Executed During NPM Package Install: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: Any Node.js program above the tool counts, not only a package manager, and only node and bun in the usual paths.
+  fires: [Drop and execute new binary in container]
+remote-file-copy-in-container:
+  batch: exec-2
+  falco: {Launch Remote File Copy Tools in Container: rules/falco-incubating_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: [Drop and execute new binary in container]
+download-tool-in-container:
+  batch: exec-2
+  falco: {Launch Ingress Remote File Copy Tools in Container: rules/falco-incubating_rules.yaml}
+  coverage: partial
+  why: Sees the output option of curl only among the first four arguments.
+  fires: [Drop and execute new binary in container]
+kubernetes-client-in-container:
+  batch: exec-2
+  falco: {Kubernetes Client Tool Launched in Container: rules/falco-sandbox_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: [Drop and execute new binary in container]
+gpu-management-tool-in-container:
+  batch: exec-2
+  falco: {GPU Management Tool Run in Container: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: Misses rocm-smi, which is a Python script.
+  fires: [Drop and execute new binary in container]
+netcat-remote-shell:
+  batch: exec-2
+  falco: {Netcat Remote Code Execution in Container: rules/falco_rules.yaml, Netcat/Socat Remote Code Execution on Host: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: Sees the option only among the first four arguments, and for socat only in the second address. Also reports socat in a container. The host case is not tested.
+  fires: [Netcat Remote Code Execution in Container, Drop and execute new binary in container]
+  fires_all: [Netcat Remote Code Execution in Container, Drop and execute new binary in container]
+sudo-heap-overflow:
+  batch: exec-2
+  falco: {Sudo Potential Privilege Escalation: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: Expects the option first and the backslash second.
+  fires: [Drop and execute new binary in container]
+pkexec-without-arguments:
+  batch: exec-2
+  falco: {Polkit Local Privilege Escalation Vulnerability (CVE-2021-4034): rules/falco-sandbox_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: [Drop and execute new binary in container]

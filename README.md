@@ -1,14 +1,14 @@
 # Falco rules as Tetragon policies
 
-24 [Tetragon](https://tetragon.io/) TracingPolicies. 23 are ports of [Falco](https://falco.org/) rules, one is an addition. Each has a script that sets it off, a harmless lookalike that must not, and a note on how close it comes to the Falco rule.
+38 [Tetragon](https://tetragon.io/) TracingPolicies. 37 are ports of [Falco](https://falco.org/) rules, one is an addition. Each has a script that sets it off, a harmless lookalike that must not, and a note on how close it comes to the Falco rule.
 
-Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 25 of the 95 rules are ported so far.
+Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 41 of the 95 rules are ported so far.
 
-Of the 23 ports, 11 use the same condition, 11 are partial and 1 fires on more. [docs/coverage.md](docs/coverage.md) has the reason for each. All 24 have run on a cluster. `terminal-shell-in-container` and `fileless-execution-memfd` were rewritten since, and the new versions have not.
+Of the 37 ports, 16 use the same condition, 20 are partial and 1 fires on more. [docs/coverage.md](docs/coverage.md) has the reason for each. The policies of the batches `exec-1` and `exec-2` in `ports.yaml` have not run on a cluster yet; the other 24 have.
 
 ## Use
 
-You need Tetragon 1.8 with `--parents-map-enabled` (`terminal-shell-in-container` and `web-server-spawned-shell` select on the parent process):
+You need Tetragon 1.8 with `--parents-map-enabled` (several policies select on the parent process):
 
 ```sh
 helm install tetragon cilium/tetragon -n kube-system --set-string tetragon.extraArgs.parents-map-enabled=true

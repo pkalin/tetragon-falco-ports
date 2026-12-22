@@ -10,7 +10,7 @@ Every policy loaded and reported its trigger. No policy reported its lookalike o
 - `cloud-metadata-access`, known miss: Falco did not report a UDP `sendto` without `connect` either. The case now uses `connect`.
 - `unshare-without-capability`, trigger: Falco did not report `unshare(CLONE_NEWUSER)`, which succeeded. A possible reason is that it reads the capabilities after the call, when the process holds all of them in its new namespace. The trigger now also makes a call that the kernel refuses.
 
-The corrected cases have not run yet.
+The five policies concerned, two of them rewritten, ran again after these corrections: [12 of 12 cases passed](../results/2026-12-22-corrected.tsv). For `unshare`, Tetragon reported both calls and Falco only the refused one.
 
 ## First 14 policies
 

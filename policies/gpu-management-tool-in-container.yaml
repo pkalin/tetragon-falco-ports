@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "GPU Management Tool Run in Container" (falcosecurity/rules, Apache-2.0). The
+# names are from Falco, which cuts them at 15 characters.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: gpu-management-tool-in-container
+spec:
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "GPU management tool started in a container"
+      tags: ["falco-port", "mitre_impact", "T1496"]
+      selectors:
+        - matchNamespaces:
+            - namespace: Pid
+              operator: NotIn
+              values: [host_ns]
+          matchBinaries:
+            - operator: Postfix
+              values: ["/nvidia-smi", "/nvidia-debugdump", "/nvidia-persistenced", "/nvidia-cuda-mps-control", "/nvidia-cuda-mps-server", "/rocminfo"]
+          matchActions:
+            - action: Post

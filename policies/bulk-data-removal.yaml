@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Remove Bulk Data from Disk" (falcosecurity/rules, Apache-2.0). The names are
+# from Falco.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: bulk-data-removal
+spec:
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "Program that wipes or formats a disk started"
+      tags: ["falco-port", "mitre_impact", "T1485"]
+      selectors:
+        - matchBinaries:
+            - operator: Postfix
+              values: ["/shred", "/mkfs", "/mke2fs"]
+          matchActions:
+            - action: Post

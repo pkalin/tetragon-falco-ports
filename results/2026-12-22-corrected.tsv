@@ -1,0 +1,13 @@
+policy	case	result	tetragon_own_policy	tetragon_other_policies	falco_rules	problem
+cloud-metadata-access	trigger	pass	1		Contact EC2 Instance Metadata Service From Container 1, Contact cloud metadata service from container 1	
+cloud-metadata-access	negative	pass	0			
+cloud-metadata-access	miss	pass	0		Contact EC2 Instance Metadata Service From Container 1, Contact cloud metadata service from container 1	
+fileless-execution-memfd	trigger	pass	1		Fileless execution via memfd_create 1	
+fileless-execution-memfd	negative	pass	0			
+terminal-shell-in-container	trigger	pass	1		Terminal shell in container 1	
+terminal-shell-in-container	negative	pass	0			
+unshare-without-capability	trigger	pass	2		Change namespace privileges via unshare 1	
+unshare-without-capability	negative	pass	0			
+write-below-binary-dir	trigger	pass	1		Modify binary dirs 1, Write below binary dir 1	
+write-below-binary-dir	negative	pass	0			
+write-below-binary-dir	miss	pass	0		Modify binary dirs 1, Write below binary dir 1	
