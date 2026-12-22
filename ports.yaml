@@ -1,8 +1,8 @@
 # One entry per policy: the Falco rules it ports, how close it comes, and what to expect from the trigger.
 # coverage, apart from the differences docs/coverage.md names for all policies: full (same condition), wider (reports
 # all of it and more), partial (misses something), none (not a port).
-# batch: policies that are loaded and tested together. The batches files-read and files-write hold every
-# hook on the opening of files, which costs the most.
+# batch: policies that are loaded and tested together. The batches files-read, files-write and
+# files-privileged hold every policy on security_file_open, which costs the most.
 # fires: Falco rules of the default ruleset that the trigger sets off.
 # fires_all: the same with all three rulesets loaded, where that is not every rule named under falco.
 # events: how many events of its own policy the trigger must give at least, where that is more than one. Measured on

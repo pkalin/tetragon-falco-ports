@@ -28,7 +28,7 @@ For F, run `tools/bench.py` in the trigger pod without policies, with one batch 
 | `exec-1`, `exec-2`, `exec-3` | Programs recognised by name, parent or arguments. |
 | `network` | Connections, by program, address or port. |
 | `paths` | Changes to names and modes, and paths as they were typed. |
-| `files-read`, `files-write` | Every policy with a hook on the opening of files. |
+| `files-read`, `files-write` | The policies on `security_file_open`, the hook every opened file passes. Two more are in `files-privileged`. |
 | `privileged`, `files-privileged` | Privileged containers, the start of a container, and the host. |
 
 ```sh
