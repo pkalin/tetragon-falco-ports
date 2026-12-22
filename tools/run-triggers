@@ -81,10 +81,10 @@ def show(count):
 
 def judge(case, name, port, tetragon, falco, all_rules, proven):
     """What is wrong with one case, as a list. falco is None when Falco is not read."""
-    seen = name in tetragon
+    seen, need = tetragon.get(name, 0), port.get("events", 1)
     if case == "trigger":
         want = port.get("fires_all", list(port["falco"])) if all_rules else port["fires"]
-        return ([] if seen else [f"policy {name} did not report it"]) + [
+        return ([] if seen >= need else [f"policy {name} reported {seen} of {need} events"]) + [
             f"Falco rule {r} did not fire" for r in want if falco is not None and r not in falco]
     if not proven:
         return ["unproven: the trigger was not reported in this run"]

@@ -18,6 +18,12 @@ class Judge(unittest.TestCase):
         self.assertEqual(rt.judge("trigger", "p", PORT, {"p": 1}, None, False, False), [])
         self.assertEqual(len(rt.judge("trigger", "p", PORT, {"q": 1}, {}, False, False)), 2)
 
+    def test_trigger_with_several_events(self):
+        port = dict(PORT, events=2)
+        self.assertEqual(rt.judge("trigger", "p", port, {"p": 1}, None, False, False),
+                         ["policy p reported 1 of 2 events"])
+        self.assertEqual(rt.judge("trigger", "p", port, {"p": 2}, None, False, False), [])
+
     def test_all_rules_expects_every_ported_rule(self):
         self.assertEqual(rt.judge("trigger", "p", PORT, {"p": 1}, {"A": 1}, True, False),
                          ["Falco rule B did not fire"])

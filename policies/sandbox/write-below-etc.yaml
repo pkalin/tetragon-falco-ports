@@ -36,8 +36,8 @@ spec:
               operator: NotPrefix
               values:
                 [
-                  "/etc/cassandra", "/etc/ssl/certs/java", "/etc/logstash", "/etc/nginx/conf.d",
-                  "/etc/container_environment", "/etc/hrmconfig", "/etc/fluent/configs.d", "/etc/alertmanager"
+                  "/etc/cassandra/", "/etc/ssl/certs/java/", "/etc/logstash/", "/etc/nginx/conf.d/",
+                  "/etc/container_environment/", "/etc/hrmconfig/", "/etc/fluent/configs.d/", "/etc/alertmanager/"
                 ]
             - index: 1
               operator: Mask

@@ -8,7 +8,7 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 
 ## Differences that hold for every policy
 
-- **Failed calls.** A policy sees most calls when they start, so it also reports attempts that fail. Several Falco rules ask for success.
+- **Failed calls.** A policy that hooks the start of a call also reports attempts that fail, where several Falco rules ask for success. The other way round, a policy on a started program or on `tcp_connect` does not see an exec that fails or a connection without a route.
 - **Containers.** Falco asks for a container id. The policies select pods with `podSelector`, so containers outside Kubernetes are not covered, and Tetragon needs its runtime hook to see the first moments of a new container. That `podSelector` leaves out every host process comes from the Tetragon documentation and has not been tested here.
 - **Process names.** Both compare the name the kernel keeps for a process, at most 15 characters. Falco keeps the names of ancestors from when they started. A policy reads them live, so it misses an ancestor that has exited or renamed itself.
 - **Exceptions.** Falco's lists of trusted programs are included where the table does not say otherwise. Its exceptions by image, command line or package vendor are not.
@@ -26,17 +26,17 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 | --- | --- | --- | --- |
 | [`bulk-data-removal`](../policies/stable/bulk-data-removal.yaml) | Remove Bulk Data from Disk | full | The same condition. |
 | [`drop-and-execute`](../policies/stable/drop-and-execute.yaml) | Drop and execute new binary in container | partial | Falco knows the binary was written after the container started (overlay upper layer). This matches the usual writable directories by path. |
-| [`execution-from-dev-shm`](../policies/stable/execution-from-dev-shm.yaml) | Execution from /dev/shm | partial | Misses a relative path given to a shell that runs in /dev/shm. Also reports the images that Falco leaves out. |
-| [`fileless-execution-memfd`](../policies/stable/fileless-execution-memfd.yaml) | Fileless execution via memfd_create | full | The same condition. A file on disk whose name starts with "memfd:" would match too. |
-| [`hardlink-to-sensitive-file`](../policies/stable/hardlink-to-sensitive-file.yaml) | Create Hardlink Over Sensitive Files | full | The same condition. |
+| [`execution-from-dev-shm`](../policies/stable/execution-from-dev-shm.yaml) | Execution from /dev/shm | partial | Misses a relative path given to a shell or an interpreter that runs in /dev/shm (python3 ./x.py). Also reports the images that Falco leaves out. |
+| [`fileless-execution-memfd`](../policies/stable/fileless-execution-memfd.yaml) | Fileless execution via memfd_create | full | The same condition, with crun left out as well as runc. A file on disk whose name starts with "memfd:" would match too. |
+| [`hardlink-to-sensitive-file`](../policies/stable/hardlink-to-sensitive-file.yaml) | Create Hardlink Over Sensitive Files | full | The same condition. On arm64 one entry has to go, see the policy. |
 | [`kernel-module-load`](../policies/stable/kernel-module-load.yaml) | Linux Kernel Module Injection Detected | wider | Also reports a caller without CAP_SYS_MODULE, such as the trigger pod, which Falco leaves out. |
 | [`netcat-remote-shell`](../policies/stable/netcat-remote-shell.yaml) | Netcat Remote Code Execution in Container<br>Netcat/Socat Remote Code Execution on Host (sandbox) | partial | Sees the option only among the first four arguments, and for socat only in the second one. Also reports socat in a container. The host case is not tested. |
 | [`packet-socket-in-container`](../policies/stable/packet-socket-in-container.yaml) | Packet socket created in container | full | The same condition. |
 | [`ptrace-attach`](../policies/stable/ptrace-attach.yaml) | PTRACE attached to process<br>PTRACE anti-debug attempt | full | The same condition. |
 | [`read-sensitive-file`](../policies/stable/read-sensitive-file.yaml) | Read sensitive file untrusted | wider | Also reports an open for writing, and an open of the directories below /etc/sudoers.d and /etc/pam.d. Has the names of trusted programs, but not the exceptions that look at the command line or the parent. |
-| [`run-shell-untrusted`](../policies/stable/run-shell-untrusted.yaml) | Run shell untrusted | partial | Looks at four ancestors, Falco at all. Misses the Java servers, which Falco knows by command line, and has none of the exceptions by command line. |
+| [`run-shell-untrusted`](../policies/stable/run-shell-untrusted.yaml) | Run shell untrusted | partial | Looks at four ancestors, Falco at all. Misses the Java servers, which Falco knows by command line. Has none of the exceptions by command line or for unicorn and package managers. |
 | [`ssh-non-standard-port`](../policies/stable/ssh-non-standard-port.yaml) | Disallowed SSH Connection Non Standard Port | full | The same condition. |
-| [`symlink-to-sensitive-file`](../policies/stable/symlink-to-sensitive-file.yaml) | Create Symlink Over Sensitive Files | full | The same condition. |
+| [`symlink-to-sensitive-file`](../policies/stable/symlink-to-sensitive-file.yaml) | Create Symlink Over Sensitive Files | full | The same condition. On arm64 one entry has to go, see the policy. |
 | [`terminal-shell-in-container`](../policies/stable/terminal-shell-in-container.yaml) | Terminal shell in container | full | The same condition. |
 
 ## Incubating
@@ -45,7 +45,7 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 | --- | --- | --- | --- |
 | [`authorized-keys-write`](../policies/incubating/authorized-keys-write.yaml) | Adding ssh keys to authorized_keys | partial | Sees write(), not the open, so it misses an open for writing that writes nothing, and a file the shell opens for an ssh program. Matches authorized_keys in any .ssh directory. |
 | [`bpf-program-load`](../policies/incubating/bpf-program-load.yaml) | BPF Program Not Profiled | full | The same condition with two more programs left out, Cilium and Tetragon. |
-| [`cloud-metadata-access`](../policies/incubating/cloud-metadata-access.yaml) | Contact cloud metadata service from container<br>Contact EC2 Instance Metadata Service From Container | full | The same condition for connect(). Neither agent reports a UDP sendto without connect. |
+| [`cloud-metadata-access`](../policies/incubating/cloud-metadata-access.yaml) | Contact cloud metadata service from container<br>Contact EC2 Instance Metadata Service From Container | partial | Sees connect() for every protocol, but not a UDP sendto without connect, which the condition of the Falco rule allows for. In our test Falco did not report one either. |
 | [`db-program-spawned-process`](../policies/incubating/db-program-spawned-process.yaml) | DB program spawned process | full | The same condition, without the exception for WAL-E backups. |
 | [`download-tool-in-container`](../policies/incubating/download-tool-in-container.yaml) | Launch Ingress Remote File Copy Tools in Container | partial | Sees the output option of curl only among the first four arguments. |
 | [`network-tool-launched`](../policies/incubating/network-tool-launched.yaml) | Launch Suspicious Network Tool in Container<br>Launch Suspicious Network Tool on Host | full | The same condition. The host case is not tested. |
@@ -59,12 +59,12 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 
 | Policy | Falco rule | Coverage | Why |
 | --- | --- | --- | --- |
-| [`crypto-miner`](../policies/sandbox/crypto-miner.yaml) | Known Cryptominer Process Executed<br>Detect outbound connections to common miner pool ports | partial | The same miners. The network half matches 17 of 29 ports, TCP only, and any public address, where Falco asks for the domain of a known pool. |
+| [`crypto-miner`](../policies/sandbox/crypto-miner.yaml) | Known Cryptominer Process Executed<br>Detect outbound connections to common miner pool ports | partial | The same miners. The network half matches 17 of 29 ports and leaves out 80 and 443, which Falco has for the domains of known pools. TCP only, any public address where Falco asks for such a domain, and no attempt that fails for want of a route. |
 | [`gpu-management-tool-in-container`](../policies/sandbox/gpu-management-tool-in-container.yaml) | GPU Management Tool Run in Container | full | The same condition. |
 | [`kubernetes-client-in-container`](../policies/sandbox/kubernetes-client-in-container.yaml) | Kubernetes Client Tool Launched in Container | wider | Also reports the three images that Falco leaves out. |
 | [`npm-install-network-tool`](../policies/sandbox/npm-install-network-tool.yaml) | Network Tool Executed During NPM Package Install | partial | Any Node.js program above the tool counts, not only a package manager, and only node and bun in the usual paths. |
-| [`pkexec-without-arguments`](../policies/sandbox/pkexec-without-arguments.yaml) | Polkit Local Privilege Escalation Vulnerability (CVE-2021-4034) | full | The same condition. |
-| [`sudo-heap-overflow`](../policies/sandbox/sudo-heap-overflow.yaml) | Sudo Potential Privilege Escalation | partial | Expects the option first and the backslash second. |
+| [`pkexec-without-arguments`](../policies/sandbox/pkexec-without-arguments.yaml) | Polkit Local Privilege Escalation Vulnerability (CVE-2021-4034) | full | The same condition, but looks at the file and not at the name, so a link named pkexec to another program is not reported. |
+| [`sudo-heap-overflow`](../policies/sandbox/sudo-heap-overflow.yaml) | Sudo Potential Privilege Escalation | partial | Expects the option first and an argument that ends in a backslash second. Misses a backslash followed by a space inside the argument. |
 | [`userfaultfd-by-non-root`](../policies/sandbox/userfaultfd-by-non-root.yaml) | Unprivileged Delegation of Page Faults Handling to a Userspace Process | full | The same condition. |
 | [`web-server-spawned-shell`](../policies/sandbox/web-server-spawned-shell.yaml) | Web Server Spawned Shell | wider | Also reports health checks and sh -c /usr/bin/..., which Falco leaves out by their command line. |
 | [`web-server-suspicious-child`](../policies/sandbox/web-server-suspicious-child.yaml) | Web Server Spawned Suspicious Child Process | wider | Also reports command lines with healthcheck or status, which Falco leaves out. |
@@ -75,7 +75,7 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 
 | Policy | Falco rule | Coverage | Why |
 | --- | --- | --- | --- |
-| [`outbound-connection-not-allowlisted`](../policies/deprecated/outbound-connection-not-allowlisted.yaml) | Unexpected outbound connection destination | partial | Containers and TCP only, web ports allowed everywhere, and no allowlist by domain name. A template to fill in, like the Falco rule, which Falco has since retired. |
+| [`outbound-connection-not-allowlisted`](../policies/deprecated/outbound-connection-not-allowlisted.yaml) | Unexpected outbound connection destination | partial | Containers and TCP only, web ports allowed everywhere, and no allowlist by domain name. IPv6 is not tested. A template to fill in, like the Falco rule, which Falco has since retired. |
 
 ## Extra
 

@@ -9,17 +9,13 @@ metadata:
 spec:
   podSelector: {}
   kprobes:
-    - call: security_bprm_check
+    - call: proc_exec_connector
       syscall: false
       message: "Binary executed from a writable directory in a container"
       tags: ["falco-port", "maturity_stable", "mitre_persistence", "TA0003"]
-      args:
-        - index: 0
-          type: linux_binprm
       selectors:
-        - matchArgs:
-            - index: 0
-              operator: Prefix
+        - matchBinaries:
+            - operator: Prefix
               values: ["/tmp/", "/var/tmp/", "/root/", "/home/", "/run/", "/var/run/"]
           matchActions:
             - action: Post

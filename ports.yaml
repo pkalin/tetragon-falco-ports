@@ -4,6 +4,7 @@
 # batch: policies that are loaded and tested together. files holds every hook on file access, which costs the most.
 # fires: Falco rules of the default ruleset that the trigger sets off.
 # fires_all: the same with all three rulesets loaded, where that is not every rule named under falco.
+# events: how many events of its own policy the trigger must give, where that is more than one.
 # file: where the rule lives in falcosecurity/rules at the release named in upstream.lock.json.
 terminal-shell-in-container:
   batch: spike
@@ -23,17 +24,19 @@ drop-and-execute:
   coverage: partial
   why: Falco knows the binary was written after the container started (overlay upper layer). This matches the usual writable directories by path.
   fires: [Drop and execute new binary in container]
+  events: 2
 execution-from-dev-shm:
   batch: spike
   falco: {Execution from /dev/shm: rules/falco_rules.yaml}
   coverage: partial
-  why: Misses a relative path given to a shell that runs in /dev/shm. Also reports the images that Falco leaves out.
+  why: Misses a relative path given to a shell or an interpreter that runs in /dev/shm (python3 ./x.py). Also reports the images that Falco leaves out.
   fires: [Execution from /dev/shm]
+  events: 2
 fileless-execution-memfd:
   batch: spike
   falco: {Fileless execution via memfd_create: rules/falco_rules.yaml}
   coverage: full
-  why: 'The same condition. A file on disk whose name starts with "memfd:" would match too.'
+  why: 'The same condition, with crun left out as well as runc. A file on disk whose name starts with "memfd:" would match too.'
   fires: [Fileless execution via memfd_create]
 ptrace-attach:
   batch: spike
@@ -60,6 +63,7 @@ write-below-etc:
   coverage: partial
   why: Containers only. Sees write(), not an open for writing that writes nothing. Has the names of trusted programs and the safe directories, but not the exceptions for single programs and files.
   fires: []
+  events: 2
 write-below-binary-dir:
   batch: files
   falco: {Write below binary dir: rules/falco-sandbox_rules.yaml}
@@ -70,7 +74,7 @@ outbound-connection-not-allowlisted:
   batch: spike
   falco: {Unexpected outbound connection destination: archive/falco-deprecated_rules.yaml}
   coverage: partial
-  why: Containers and TCP only, web ports allowed everywhere, and no allowlist by domain name. A template to fill in, like the Falco rule, which Falco has since retired.
+  why: Containers and TCP only, web ports allowed everywhere, and no allowlist by domain name. IPv6 is not tested. A template to fill in, like the Falco rule, which Falco has since retired.
   fires: []
   fires_all: []
 setuid-to-root:
@@ -83,7 +87,7 @@ crypto-miner:
   batch: spike
   falco: {Known Cryptominer Process Executed: rules/falco-sandbox_rules.yaml, Detect outbound connections to common miner pool ports: rules/falco-sandbox_rules.yaml}
   coverage: partial
-  why: The same miners. The network half matches 17 of 29 ports, TCP only, and any public address, where Falco asks for the domain of a known pool.
+  why: The same miners. The network half matches 17 of 29 ports and leaves out 80 and 443, which Falco has for the domains of known pools. TCP only, any public address where Falco asks for such a domain, and no attempt that fails for want of a route.
   fires: [Drop and execute new binary in container]
   fires_all: [Known Cryptominer Process Executed, Drop and execute new binary in container]
 serviceaccount-token-read:
@@ -95,9 +99,10 @@ serviceaccount-token-read:
 cloud-metadata-access:
   batch: wave-1
   falco: {Contact cloud metadata service from container: rules/falco-incubating_rules.yaml, Contact EC2 Instance Metadata Service From Container: rules/falco-incubating_rules.yaml}
-  coverage: full
-  why: The same condition for connect(). Neither agent reports a UDP sendto without connect.
+  coverage: partial
+  why: Sees connect() for every protocol, but not a UDP sendto without connect, which the condition of the Falco rule allows for. In our test Falco did not report one either.
   fires: []
+  events: 2
 web-server-spawned-shell:
   batch: wave-1
   falco: {Web Server Spawned Shell: rules/falco-sandbox_rules.yaml}
@@ -105,6 +110,7 @@ web-server-spawned-shell:
   why: Also reports health checks and sh -c /usr/bin/..., which Falco leaves out by their command line.
   fires: [Drop and execute new binary in container]
   fires_all: [Web Server Spawned Shell, Drop and execute new binary in container]
+  events: 3
 authorized-keys-write:
   batch: files
   falco: {Adding ssh keys to authorized_keys: rules/falco-incubating_rules.yaml}
@@ -123,17 +129,18 @@ setuid-bit-set:
   coverage: full
   why: The same condition, and fchmodat2 as well. Without the exception for docker save.
   fires: []
+  events: 2
 symlink-to-sensitive-file:
   batch: wave-1
   falco: {Create Symlink Over Sensitive Files: rules/falco_rules.yaml}
   coverage: full
-  why: The same condition.
+  why: The same condition. On arm64 one entry has to go, see the policy.
   fires: [Create Symlink Over Sensitive Files]
 hardlink-to-sensitive-file:
   batch: wave-1
   falco: {Create Hardlink Over Sensitive Files: rules/falco_rules.yaml}
   coverage: full
-  why: The same condition.
+  why: The same condition. On arm64 one entry has to go, see the policy.
   fires: [Create Hardlink Over Sensitive Files]
 bpf-program-load:
   batch: wave-1
@@ -157,8 +164,9 @@ run-shell-untrusted:
   batch: exec-1
   falco: {Run shell untrusted: rules/falco_rules.yaml}
   coverage: partial
-  why: Looks at four ancestors, Falco at all. Misses the Java servers, which Falco knows by command line, and has none of the exceptions by command line.
+  why: Looks at four ancestors, Falco at all. Misses the Java servers, which Falco knows by command line. Has none of the exceptions by command line or for unicorn and package managers.
   fires: [Run shell untrusted, Drop and execute new binary in container]
+  events: 4
 db-program-spawned-process:
   batch: exec-1
   falco: {DB program spawned process: rules/falco-incubating_rules.yaml}
@@ -171,6 +179,7 @@ web-server-suspicious-child:
   coverage: wider
   why: Also reports command lines with healthcheck or status, which Falco leaves out.
   fires: [Drop and execute new binary in container]
+  events: 3
 bulk-data-removal:
   batch: exec-1
   falco: {Remove Bulk Data from Disk: rules/falco_rules.yaml}
@@ -231,11 +240,11 @@ sudo-heap-overflow:
   batch: exec-2
   falco: {Sudo Potential Privilege Escalation: rules/falco-sandbox_rules.yaml}
   coverage: partial
-  why: Expects the option first and the backslash second.
+  why: Expects the option first and an argument that ends in a backslash second. Misses a backslash followed by a space inside the argument.
   fires: [Drop and execute new binary in container]
 pkexec-without-arguments:
   batch: exec-2
   falco: {Polkit Local Privilege Escalation Vulnerability (CVE-2021-4034): rules/falco-sandbox_rules.yaml}
   coverage: full
-  why: The same condition.
+  why: The same condition, but looks at the file and not at the name, so a link named pkexec to another program is not reported.
   fires: [Drop and execute new binary in container]
