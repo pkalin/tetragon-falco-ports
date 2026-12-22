@@ -2,17 +2,22 @@
 
 ## Cost of the policies on opening files, 2026-12-22
 
-`tools/bench.py` in the trigger pod, three runs each, medians in microseconds. The batch is `files-read`, ten policies. No policy matches the files it opens.
+**Each policy adds 1.6 to 2 microseconds to every open in a pod**, whether it matches or not. An open without policies takes about 4.
 
-| | Without policies | With `files-read` | Without again |
+`tools/bench.py` in the trigger pod on a cluster with little to do, at least three runs each, medians in microseconds. No policy matches the files it opens.
+
+| Loaded | Open for reading | Open for writing | Start a program |
 | --- | --- | --- | --- |
-| Open for reading | 4.30 to 4.35 | 21.46 to 21.93 | 4.14 to 4.28 |
-| Open for writing | 3.64 to 3.71 | 19.95 to 20.61 | 3.47 to 3.61 |
-| Start a program | 417 to 442 | 493 to 665 | 378 to 424 |
+| No policies, five times | 4.12 to 4.35 | 3.47 to 3.73 | 357 to 442 |
+| `read-shell-config` | 6.16 to 6.24 | 5.53 to 5.73 | 365 to 450 |
+| `files-read`, 10 policies | 21.46 to 21.93 | 19.95 to 20.61 | 493 to 665 |
+| `files-write`, 13 policies | 25.39 to 25.73 | 23.68 to 23.87 | 532 to 569 |
 
-`stat`, which no policy hooks, stayed between 2.38 and 2.51 throughout. So the batch adds about 17 microseconds to every open in a pod, or 1.7 seconds of CPU time to a job that opens 100,000 files. A process of the host was not measured. The agent used up to 301 MiB, from 154, and reported no missed probes or lost events.
+`stat`, which no policy hooks, stayed between 2.34 and 2.55 throughout. A job that opens 100,000 files needs about 1.7 seconds more of CPU time with `files-read` and 2.1 with `files-write`. A process of the host was not measured.
 
-This was one node of a cluster with little to do. `files-write` has not been measured.
+The agent used up to 336 MiB and did not restart. Its counters for missed probes and lost events stayed at 0, but one of them, `tetragon_bpf_missed_events_total`, was not in its output.
+
+Without any attack, `files-read` reported 452 events in five and a half minutes, all from Falco reading host paths. `files-write` reported 38 in under four: 28 hidden files from systemd, runc and the kubelet, and 10 from the kubelet for `clear-log`.
 
 ## Privileged containers and the host, 2026-12-22
 
