@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Tetragon port of the Falco rule "Write below root" (falcosecurity/rules, Apache-2.0). The known files and
 # directories are from Falco. A filter cannot say "directly in /", so the first selector leaves out the usual
-# directories. Add your own, such as /data/. The second argument is the mode of the open: 1 is read, 2 is write.
+# directories. Add your own, such as /data/. A path that starts with a number is a process in the /proc that runc
+# mounts for a new container. The second argument is the mode of the open: 1 is read, 2 is write.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -28,7 +29,8 @@ spec:
               values:
                 [
                   "/bin/", "/boot/", "/dev/", "/etc/", "/home/", "/lib", "/media/", "/mnt/", "/opt/", "/proc/",
-                  "/root/", "/run/", "/sbin/", "/srv/", "/sys/", "/tmp/", "/usr/", "/var/"
+                  "/root/", "/run/", "/sbin/", "/srv/", "/sys/", "/tmp/", "/usr/", "/var/", "/1", "/2", "/3", "/4",
+                  "/5", "/6", "/7", "/8", "/9"
                 ]
             - args: [0]
               operator: NotEqual

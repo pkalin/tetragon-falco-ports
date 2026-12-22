@@ -373,8 +373,8 @@ read-proc-environ:
 kubectl-cp-from-container:
   batch: files-read
   falco: {Exfiltrating Artifacts via Kubernetes Control Plane: rules/falco-incubating_rules.yaml}
-  coverage: full
-  why: The same condition.
+  coverage: wider
+  why: Also reports directories, which Falco leaves out.
   fires: []
 backdoored-liblzma:
   batch: files-read
@@ -392,7 +392,7 @@ update-package-repository:
   batch: files-write
   falco: {Update Package Repository: rules/falco-sandbox_rules.yaml}
   coverage: wider
-  why: Also covers other files below /etc/apt, and directories inside it.
+  why: Leaves out children of a package manager for two generations, where Falco does for four. Also covers other files below /etc/apt, and directories inside it.
   fires: []
   events: 2
 write-below-monitored-dir:
@@ -405,8 +405,8 @@ write-below-monitored-dir:
 write-below-root:
   batch: files-write
   falco: {Write below root: rules/falco-sandbox_rules.yaml}
-  coverage: wider
-  why: Also reports every top-level directory that is not in its list, and has none of the exceptions for single programs.
+  coverage: partial
+  why: Leaves out names in / that start with a number. Also reports every top-level directory that is not in its list, and has none of the exceptions for single programs.
   fires: []
   events: 2
 write-below-rpm-database:

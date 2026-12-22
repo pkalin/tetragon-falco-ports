@@ -57,7 +57,7 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 | [`db-program-spawned-process`](../policies/incubating/db-program-spawned-process.yaml) | DB program spawned process | full | The same condition, without the exception for WAL-E backups. |
 | [`delete-shell-history`](../policies/incubating/delete-shell-history.yaml) | Delete or rename shell history | partial | Looks at the end of the name. Falco also takes a name with fish_read_history in the middle. |
 | [`download-tool-in-container`](../policies/incubating/download-tool-in-container.yaml) | Launch Ingress Remote File Copy Tools in Container | partial | Sees the output option of curl only among the first four arguments. Also reports options that start the same, such as -ofile and --output-dir. |
-| [`kubectl-cp-from-container`](../policies/incubating/kubectl-cp-from-container.yaml) | Exfiltrating Artifacts via Kubernetes Control Plane | full | The same condition. |
+| [`kubectl-cp-from-container`](../policies/incubating/kubectl-cp-from-container.yaml) | Exfiltrating Artifacts via Kubernetes Control Plane | wider | Also reports directories, which Falco leaves out. |
 | [`modify-shell-config`](../policies/incubating/modify-shell-config.yaml) | Modify Shell Configuration File | wider | Also covers subdirectories of /etc/zsh. |
 | [`network-tool-launched`](../policies/incubating/network-tool-launched.yaml) | Launch Suspicious Network Tool in Container<br>Launch Suspicious Network Tool on Host | full | The same condition. The host case is not tested. |
 | [`package-manager-in-container`](../policies/incubating/package-manager-in-container.yaml) | Launch Package Management Process in Container | wider | Also reports the user _apt, and update-alternatives in the kube-proxy image, which Falco leaves out. |
@@ -94,14 +94,14 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 | [`read-shell-config`](../policies/sandbox/read-shell-config.yaml) | Read Shell Configuration File | wider | Also covers subdirectories of /etc/zsh. |
 | [`sudo-heap-overflow`](../policies/sandbox/sudo-heap-overflow.yaml) | Sudo Potential Privilege Escalation | partial | Expects the option first and an argument that ends in a backslash second. Misses a backslash followed by a space inside the argument. |
 | [`unexpected-inbound-source`](../policies/sandbox/unexpected-inbound-source.yaml) | Unexpected inbound connection source | partial | Sees accepted connections, not listen or UDP. Allows all private ranges and no source by domain name. |
-| [`update-package-repository`](../policies/sandbox/update-package-repository.yaml) | Update Package Repository | wider | Also covers other files below /etc/apt, and directories inside it. |
+| [`update-package-repository`](../policies/sandbox/update-package-repository.yaml) | Update Package Repository | wider | Leaves out children of a package manager for two generations, where Falco does for four. Also covers other files below /etc/apt, and directories inside it. |
 | [`userfaultfd-by-non-root`](../policies/sandbox/userfaultfd-by-non-root.yaml) | Unprivileged Delegation of Page Faults Handling to a Userspace Process | full | The same condition. |
 | [`web-server-spawned-shell`](../policies/sandbox/web-server-spawned-shell.yaml) | Web Server Spawned Shell | wider | Also reports health checks and sh -c /usr/bin/..., which Falco leaves out by their command line. |
 | [`web-server-suspicious-child`](../policies/sandbox/web-server-suspicious-child.yaml) | Web Server Spawned Suspicious Child Process | wider | Also reports command lines with healthcheck or status, which Falco leaves out. |
 | [`write-below-binary-dir`](../policies/sandbox/write-below-binary-dir.yaml) | Write below binary dir | wider | Also covers subdirectories and /usr/local, which Falco leaves out. |
 | [`write-below-etc`](../policies/sandbox/write-below-etc.yaml) | Write below etc | wider | Has the names of trusted programs and the safe directories, but not the exceptions for single programs and files. |
 | [`write-below-monitored-dir`](../policies/sandbox/write-below-monitored-dir.yaml) | Write below monitored dir | partial | Also reports subdirectories, which for /usr/lib and /usr/local/lib is a lot. Below /home it knows the usual names in .ssh only. |
-| [`write-below-root`](../policies/sandbox/write-below-root.yaml) | Write below root | wider | Also reports every top-level directory that is not in its list, and has none of the exceptions for single programs. |
+| [`write-below-root`](../policies/sandbox/write-below-root.yaml) | Write below root | partial | Leaves out names in / that start with a number. Also reports every top-level directory that is not in its list, and has none of the exceptions for single programs. |
 | [`write-below-rpm-database`](../policies/sandbox/write-below-rpm-database.yaml) | Write below rpm database | wider | Has the names of the programs, but not the exceptions for Python scripts by command line. |
 
 ## Deprecated

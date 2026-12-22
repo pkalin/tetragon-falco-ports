@@ -125,7 +125,11 @@ def check_repo(ports, write):
             errors.append(f"{name}: want a TracingPolicy with the name of its file")
         for hook in [h for k in ("kprobes", "tracepoints", "lsmhooks") for h in doc["spec"].get(k, [])]:
             errors += [f"{name}: {n} lists for {kind} on one hook, Tetragon 1.8 takes 8" for kind, n in lists(hook).items() if n > 8]
+            if (n := len(hook.get("args", [])) + len(hook.get("data", []))) > 5:
+                errors.append(f"{name}: {n} args and data on one hook, Tetragon 1.8 takes 5")
             for sel in hook.get("selectors", []):
+                if (n := len(sel.get("matchArgs", [])) + len(sel.get("matchData", []))) > 5:
+                    errors.append(f"{name}: {n} filters in one selector, Tetragon 1.8 takes 5")
                 if [a["action"] for a in sel.get("matchActions", [])] != ["Post"]:
                     errors.append(f"{name}: a ported policy only posts events")
     for name, p in ports.items():

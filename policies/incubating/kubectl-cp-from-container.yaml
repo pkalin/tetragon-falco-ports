@@ -40,9 +40,6 @@ spec:
             - args: [1]
               operator: Mask
               values: ["1"]
-            - args: [0]
-              operator: FileType
-              values: ["reg"]
           matchData:
             - index: 0
               operator: Equal
