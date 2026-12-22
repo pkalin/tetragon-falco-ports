@@ -47,7 +47,7 @@ These policies cover the host as well, and some of them are noisy. On the two no
 - `create-hidden-file` reported 68, from systemd, udev, journald and runc, which write temporary files with a dot. The Falco rule is off by default.
 - `write-below-root` took the `/proc` that runc mounts for a new container for files in /. That is fixed, and starting two pods no longer sets it off.
 
-The highest memory use of an agent was 301 MiB, with 10 policies on the opening of files, against about 150 MiB before. How much slower opening a file gets has not been measured.
+The highest memory use of an agent was 301 MiB, with 10 policies on the opening of files, against about 150 MiB before.
 
 ## Start of a container, 2026-12-22
 
@@ -61,7 +61,8 @@ Does `podSelector: {}` leave out the host, and does it see all of a pod? A copy 
 | Static pod, at container start | **no event** | event without pod data | event |
 | Static pod, 20 seconds later | event | event | not compared |
 
-So the host is left out, and the start of every container is too. The likely reason is that Tetragon learns of a pod from the API server, after its container has started. Only 0 and 20 seconds were measured, so the length of the gap is not known. 
+So the host is left out, and the start of every container is too. The likely reason is that Tetragon learns of a pod from the API server, after its container has started. Only 0 and 20 seconds were measured, so the length of the gap is not known.
+
 ### With the runtime hook
 
 Tetragon's [runtime hook](https://tetragon.io/docs/installation/runtime-hooks/) closes the gap for normal pods. With it (tetragon-rthooks v0.9 through NRI, containerd 2.2.2) the policy reported both runs of `scp`, each with its pod. It has a price:
