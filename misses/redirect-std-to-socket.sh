@@ -19,8 +19,8 @@ def serve(host, port, client=None, family=socket.AF_INET):
     server.listen(1)
     c = connect(client or host, port, family=socket.AF_INET if "." in (client or host) else family)
     return c, server.accept()[0]
-import os
+import ctypes, os
 client, _ = serve("127.0.0.1", 18080)
 os.close(0)
-os.dup(client.fileno())
+ctypes.CDLL(None).dup(client.fileno())  # os.dup calls fcntl instead
 '

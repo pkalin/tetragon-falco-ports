@@ -1,5 +1,13 @@
 # Results
 
+## Network, 2026-12-22
+
+The nine policies of the batch `network` and the four changed ones named below, on the same cluster: [26 of 27 cases passed](../results/2026-12-22-network.tsv). Tetragon did what was expected in all 27, with no events outside the trigger pod during the few minutes of the run.
+
+The failed case is the known miss of `redirect-std-to-socket`. Falco did not report it either, because `os.dup` in Python calls `fcntl` and not `dup`. The script now calls `dup`, and that version has not run yet.
+
+Four of the Falco rules are off by default and had to be enabled: the two about interpreters, the NodePort rule and the one about inbound sources.
+
 ## All 38 policies, 2026-12-22
 
 The policies before the batch `network`, with Tetragon 1.8.0 and Falco 0.45.2 on two nodes with kernel 7.0, all Falco rulesets loaded and `rule_matching: all`: [86 of 86 cases passed](../results/2026-12-22-names.tsv). These are 38 triggers, 38 lookalikes and 10 known misses, and no policy reported anything outside the trigger pod.

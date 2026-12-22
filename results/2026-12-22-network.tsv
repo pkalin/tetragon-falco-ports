@@ -1,0 +1,28 @@
+policy	case	result	tetragon_own_policy	tetragon_other_policies	falco_rules	problem
+cloud-metadata-access	negative	pass	0			
+cloud-metadata-access	trigger	pass	3		Contact EC2 Instance Metadata Service From Container 3, Contact cloud metadata service from container 3	
+connection-outside-subnet	negative	pass	0	interpreter-inbound 1		
+connection-outside-subnet	trigger	pass	3	interpreter-inbound 2, interpreter-outbound 2, unexpected-inbound-source 1	Interpreted procs inbound network activity 2, Interpreted procs outbound network activity 2, Unexpected inbound connection source 2	
+crypto-miner	negative	pass	0			
+crypto-miner	trigger	pass	2	outbound-connection-not-allowlisted 1	Drop and execute new binary in container 1, Known Cryptominer Process Executed 1	
+interpreter-inbound	negative	pass	0			
+interpreter-inbound	trigger	pass	2		Interpreted procs inbound network activity 2, Unexpected inbound connection source 1	
+interpreter-outbound	negative	pass	0			
+interpreter-outbound	trigger	pass	2	connection-outside-subnet 2, unexpected-udp 1	Interpreted procs outbound network activity 2, Unexpected UDP Traffic 1	
+k8s-api-from-container	negative	pass	0			
+k8s-api-from-container	trigger	pass	1		Contact K8S API Server From Container 1	
+nodeport-connection	negative	pass	0	connection-outside-subnet 2, interpreter-outbound 2	Interpreted procs outbound network activity 2	
+nodeport-connection	trigger	pass	4	connection-outside-subnet 1, interpreter-inbound 2, interpreter-outbound 1	Interpreted procs inbound network activity 2, Interpreted procs outbound network activity 1, Unexpected K8s NodePort Connection 4, Unexpected inbound connection source 1	
+outbound-connection-not-allowlisted	negative	pass	0			
+outbound-connection-not-allowlisted	trigger	pass	1			
+redirect-std-to-socket	miss	fail	0			Falco did not report it either
+redirect-std-to-socket	negative	pass	0			
+redirect-std-to-socket	trigger	pass	3		Redirect STDOUT/STDIN to Network Connection in Container 3	
+ssh-non-standard-port	negative	pass	0	outbound-connection-not-allowlisted 1	Drop and execute new binary in container 1, Write below monitored dir 1	
+ssh-non-standard-port	trigger	pass	1		Disallowed SSH Connection Non Standard Port 1, Drop and execute new binary in container 1, Write below monitored dir 1	
+system-program-network	negative	pass	0	interpreter-inbound 2	Drop and execute new binary in container 1, Interpreted procs inbound network activity 2, Unexpected inbound connection source 1, Write below monitored dir 1	
+system-program-network	trigger	pass	3		Drop and execute new binary in container 1, System procs network activity 3, Unexpected inbound connection source 1, Write below monitored dir 1	
+unexpected-inbound-source	negative	pass	0	interpreter-inbound 1		
+unexpected-inbound-source	trigger	pass	1	connection-outside-subnet 2, interpreter-inbound 2, interpreter-outbound 1	Interpreted procs inbound network activity 2, Interpreted procs outbound network activity 1, Unexpected inbound connection source 2	
+unexpected-udp	negative	pass	0	connection-outside-subnet 2, interpreter-outbound 2	Interpreted procs outbound network activity 2	
+unexpected-udp	trigger	pass	1	connection-outside-subnet 1, interpreter-outbound 1	Interpreted procs outbound network activity 1, Unexpected UDP Traffic 1	
