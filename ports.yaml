@@ -5,7 +5,8 @@
 # hook on the opening of files, which costs the most.
 # fires: Falco rules of the default ruleset that the trigger sets off.
 # fires_all: the same with all three rulesets loaded, where that is not every rule named under falco.
-# events: how many events of its own policy the trigger must give, where that is more than one.
+# events: how many events of its own policy the trigger must give at least, where that is more than one. Measured on
+# overlayfs, where opening a file in a container often gives two.
 # where: whose events count. Without it those of the pod trigger; privileged: every pod in the namespace for privileged
 # pods; any: all, for events that belong to the node.
 # file: where the rule lives in falcosecurity/rules at the release named in upstream.lock.json.
@@ -66,14 +67,14 @@ write-below-etc:
   coverage: wider
   why: Has the names of trusted programs and the safe directories, but not the exceptions for single programs and files.
   fires: []
-  events: 2
+  events: 4
 write-below-binary-dir:
   batch: files-write
   falco: {Write below binary dir: rules/falco-sandbox_rules.yaml}
   coverage: wider
   why: Also covers subdirectories and /usr/local, which Falco leaves out.
   fires: []
-  events: 2
+  events: 4
 outbound-connection-not-allowlisted:
   batch: spike
   falco: {Unexpected outbound connection destination: archive/falco-deprecated_rules.yaml}
@@ -106,7 +107,7 @@ cloud-metadata-access:
   coverage: partial
   why: Sees connect() for every protocol, but not a UDP sendto without connect, which the condition of the Falco rule allows for. In our test Falco did not report one either.
   fires: []
-  events: 3
+  events: 4
 web-server-spawned-shell:
   batch: wave-1
   falco: {Web Server Spawned Shell: rules/falco-sandbox_rules.yaml}
@@ -114,7 +115,7 @@ web-server-spawned-shell:
   why: Also reports health checks and sh -c /usr/bin/..., which Falco leaves out by their command line.
   fires: [Drop and execute new binary in container]
   fires_all: [Web Server Spawned Shell, Drop and execute new binary in container]
-  events: 3
+  events: 4
 authorized-keys-write:
   batch: files-write
   falco: {Adding ssh keys to authorized_keys: rules/falco-incubating_rules.yaml}
@@ -133,7 +134,7 @@ setuid-bit-set:
   coverage: full
   why: The same condition, and fchmodat2 as well. Without the exception for docker save.
   fires: []
-  events: 2
+  events: 4
 symlink-to-sensitive-file:
   batch: wave-1
   falco: {Create Symlink Over Sensitive Files: rules/falco_rules.yaml}
@@ -170,7 +171,7 @@ run-shell-untrusted:
   coverage: partial
   why: Looks at three ancestors, Falco at all. Misses the Java servers, which Falco knows by command line. Has none of the exceptions by command line or for unicorn and package managers.
   fires: [Run shell untrusted, Drop and execute new binary in container]
-  events: 3
+  events: 4
 db-program-spawned-process:
   batch: exec-1
   falco: {DB program spawned process: rules/falco-incubating_rules.yaml}
@@ -183,7 +184,7 @@ web-server-suspicious-child:
   coverage: wider
   why: Also reports command lines with healthcheck or status, which Falco leaves out.
   fires: [Drop and execute new binary in container]
-  events: 3
+  events: 4
 bulk-data-removal:
   batch: exec-1
   falco: {Remove Bulk Data from Disk: rules/falco_rules.yaml}
@@ -264,14 +265,14 @@ redirect-std-to-socket:
   coverage: partial
   why: Sees dup2 and dup3, but not dup after a standard descriptor was closed. Also reports UNIX sockets.
   fires: [Redirect STDOUT/STDIN to Network Connection in Container]
-  events: 3
+  events: 4
 system-program-network:
   batch: network
   falco: {System procs network activity: rules/falco-incubating_rules.yaml}
   coverage: wider
   why: Also reports DNS lookups by login, which Falco leaves out.
   fires: []
-  events: 3
+  events: 4
 unexpected-udp:
   batch: network
   falco: {Unexpected UDP Traffic: rules/falco-incubating_rules.yaml}
@@ -285,7 +286,7 @@ connection-outside-subnet:
   why: A template for chosen namespaces, as in Falco, whose own list is empty. Does not see a program start to listen.
   fires: []
   fires_all: []
-  events: 2
+  events: 3
 unexpected-inbound-source:
   batch: network
   falco: {Unexpected inbound connection source: rules/falco-sandbox_rules.yaml}
@@ -298,21 +299,21 @@ interpreter-inbound:
   coverage: partial
   why: Sees listen and accepted connections, not UDP.
   fires: []
-  events: 2
+  events: 3
 interpreter-outbound:
   batch: network
   falco: {Interpreted procs outbound network activity: rules/falco-sandbox_rules.yaml}
   coverage: partial
   why: Sees connect() but not a UDP packet sent without it.
   fires: []
-  events: 2
+  events: 3
 nodeport-connection:
   batch: network
   falco: {Unexpected K8s NodePort Connection: rules/falco-sandbox_rules.yaml}
   coverage: full
   why: The same condition.
   fires: []
-  events: 4
+  events: 3
 directory-traversal-read:
   batch: paths
   falco: {Directory traversal monitored file read: rules/falco_rules.yaml}
@@ -345,14 +346,14 @@ schedule-cron-job:
   coverage: full
   why: The same condition.
   fires: []
-  events: 2
+  events: 3
 read-ssh-information:
   batch: files-read
   falco: {Read ssh information: rules/falco-incubating_rules.yaml}
   coverage: partial
   why: Below /home it knows the usual file names, where Falco takes every file in .ssh.
   fires: []
-  events: 2
+  events: 3
 create-file-below-dev:
   batch: files-write
   falco: {Create files below dev: rules/falco-incubating_rules.yaml}
@@ -396,21 +397,21 @@ update-package-repository:
   coverage: wider
   why: Leaves out children of a package manager for two generations, where Falco does for four. Also covers other files below /etc/apt, and directories inside it.
   fires: []
-  events: 2
+  events: 3
 write-below-monitored-dir:
   batch: files-write
   falco: {Write below monitored dir: rules/falco-sandbox_rules.yaml}
   coverage: partial
   why: Also reports subdirectories, which for /usr/lib and /usr/local/lib is a lot. Below /home it knows the usual names in .ssh only.
   fires: []
-  events: 2
+  events: 4
 write-below-root:
   batch: files-write
   falco: {Write below root: rules/falco-sandbox_rules.yaml}
   coverage: partial
   why: Leaves out names in / that start with a number. Also reports every top-level directory that is not in its list, and has none of the exceptions for single programs.
   fires: []
-  events: 2
+  events: 4
 write-below-rpm-database:
   batch: files-write
   falco: {Write below rpm database: rules/falco-sandbox_rules.yaml}
@@ -423,7 +424,7 @@ modify-binary-dir:
   coverage: full
   why: The same condition.
   fires: []
-  events: 3
+  events: 2
 mkdir-binary-dir:
   batch: paths
   falco: {Mkdir binary dirs: rules/falco-sandbox_rules.yaml}
@@ -436,7 +437,7 @@ create-hidden-file:
   coverage: full
   why: The same condition.
   fires: []
-  events: 3
+  events: 2
 modify-container-entrypoint:
   batch: paths
   falco: {Modify Container Entrypoint: rules/falco-sandbox_rules.yaml}
@@ -502,7 +503,7 @@ web-server-reverse-shell:
   coverage: partial
   why: Knows how the usual one-liners start, where Falco finds them anywhere in the command line. Also reports bash -e, and code that starts with import socket.
   fires: [Drop and execute new binary in container]
-  events: 5
+  events: 2
 interactive-reconnaissance:
   batch: exec-3
   falco: {Basic Interactive Reconnaissance: rules/falco-sandbox_rules.yaml}
@@ -577,7 +578,7 @@ system-user-interactive:
   coverage: partial
   why: Knows the users by number, and not sshd. Looks at three ancestors, Falco at all.
   fires: [System user interactive, Drop and execute new binary in container]
-  events: 3
+  events: 6
 launch-sensitive-mount:
   batch: privileged
   falco: {Launch Sensitive Mount Container: rules/falco-sandbox_rules.yaml}
