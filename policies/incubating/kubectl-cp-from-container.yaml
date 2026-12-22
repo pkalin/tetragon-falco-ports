@@ -29,9 +29,10 @@ spec:
           source: current_task
           resolve: real_parent.comm
         - index: 2
-          type: int
+          # The pointer is 0 without a terminal. A field behind it cannot be read then, and a filter on it never matches.
+          type: uint64
           source: current_task
-          resolve: signal.tty.count
+          resolve: signal.tty
       selectors:
         - matchArgs:
             - args: [0]

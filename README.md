@@ -4,7 +4,7 @@
 
 Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 74 of the 95 rules are ported so far.
 
-Of the 70 ports, 26 use the same condition, 19 report more and 25 miss something. [docs/coverage.md](docs/coverage.md) has the reason for each, and the differences that hold for all of them. 47 policies have been tested on Tetragon 1.8.0, see [docs/results.md](docs/results.md). Four of those have been rewritten since, and they and 24 new ones about files have not run yet.
+Of the 70 ports, 26 use the same condition, 19 report more and 25 miss something. [docs/coverage.md](docs/coverage.md) has the reason for each, and the differences that hold for all of them. 70 of the 71 policies have passed their tests on Tetragon 1.8.0, see [docs/results.md](docs/results.md). `kubectl-cp-from-container` has been corrected and has to run again.
 
 ## Use
 
@@ -19,8 +19,8 @@ The folders follow Falco's rulesets: `stable`, `incubating` and `sandbox`, with 
 
 All policies only report (`action: Post`). Read these before you apply them to a cluster you care about:
 
-- 21 policies select pods with `podSelector`. Without Tetragon's [runtime hook](https://tetragon.io/docs/installation/runtime-hooks/) they do not see what a container does right after it starts, so a short-lived pod can go unnoticed. [Our test](docs/results.md#start-of-a-container-2026-12-22) has the details.
-- The 23 policies of the batches `files-read` and `files-write` in `ports.yaml` hook the opening of files on the whole node. Their cost has not been measured yet, so do not load all of them on a busy node at once.
+- 21 policies select pods with `podSelector`. Without Tetragon's [runtime hook](https://tetragon.io/docs/installation/runtime-hooks/) they do not see what a container does right after it starts, so a short-lived pod can go unnoticed. The hook in turn can keep pods from starting. [Our test](docs/results.md#start-of-a-container-2026-12-22) has both sides.
+- The 23 policies of the batches `files-read` and `files-write` in `ports.yaml` hook the opening of files on the whole node. What that costs in speed has not been measured, so do not load all of them on a busy node at once. `host-path-access-in-container` and `create-hidden-file` need exceptions for the agents and system services of your nodes.
 - `directory-traversal-read` and `create-hidden-file` need kernel 6.17 for the operator `SubString`.
 - `outbound-connection-not-allowlisted`, `k8s-api-from-container`, `connection-outside-subnet` and `unexpected-inbound-source` are templates. Put your own addresses, ports and namespaces in them.
 - When you change a policy, delete it and create it again. `kubectl apply` over an existing one sometimes left the new version silent.

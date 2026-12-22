@@ -1,0 +1,64 @@
+policy	case	result	tetragon_own_policy	tetragon_other_policies	falco_rules	problem
+authorized-keys-write	negative	pass	0	create-hidden-file 2, write-below-monitored-dir 2	Create Hidden Files or Directories 2, Read ssh information 1, Write below monitored dir 1	
+authorized-keys-write	trigger	pass	2	create-hidden-file 2, write-below-monitored-dir 2	Adding ssh keys to authorized_keys 1, Create Hidden Files or Directories 2, Read ssh information 1, Write below monitored dir 1	
+backdoored-liblzma	negative	pass	0		Container Drift Detected (open+create) 1, Drop and execute new binary in container 1, Write below monitored dir 1	
+backdoored-liblzma	trigger	pass	2		Backdoored library loaded into SSHD (CVE-2024-3094) 1, Container Drift Detected (open+create) 1, Drop and execute new binary in container 1, Write below monitored dir 1	
+clear-log	negative	pass	0			
+clear-log	trigger	pass	2		Clear Log Activities 2	
+create-file-below-dev	negative	pass	0			
+create-file-below-dev	trigger	pass	1		Create files below dev 1	
+create-hidden-file	negative	pass	0		Read Shell Configuration File 1	
+create-hidden-file	trigger	pass	3		Create Hidden Files or Directories 3	
+delete-shell-history	negative	pass	0	create-hidden-file 1, write-below-root 2	Create Hidden Files or Directories 1, Write below root 1	
+delete-shell-history	trigger	pass	3	create-hidden-file 2, write-below-root 2	Create Hidden Files or Directories 2, Delete or rename shell history 3, Write below root 1	
+directory-traversal-read	miss	pass	0		Directory traversal monitored file read 1	
+directory-traversal-read	negative	pass	0			
+directory-traversal-read	trigger	pass	1		Directory traversal monitored file read 1	
+drift-chmod-in-container	negative	pass	0			
+drift-chmod-in-container	trigger	pass	1		Container Drift Detected (chmod) 1	
+drift-create-in-container	miss	pass	0		Container Drift Detected (open+create) 1	
+drift-create-in-container	negative	pass	0			
+drift-create-in-container	trigger	pass	1		Container Drift Detected (open+create) 1	
+gpu-device-in-container	negative	pass	0		Create files below dev 1	
+gpu-device-in-container	trigger	pass	2		Container Accessing GPU Device 2, Create files below dev 1	
+host-path-access-in-container	negative	pass	0			
+host-path-access-in-container	trigger	pass	4		Container Access to Host Sensitive Paths 2	
+kubectl-cp-from-container	negative	fail	0		Read Shell Configuration File 1	unproven: the trigger was not reported in this run
+kubectl-cp-from-container	trigger	fail	0		Exfiltrating Artifacts via Kubernetes Control Plane 1, Read Shell Configuration File 1	policy kubectl-cp-from-container reported 0 of 1 events
+mkdir-binary-dir	negative	pass	0	modify-binary-dir 1	Modify binary dirs 1, Write below binary dir 1	
+mkdir-binary-dir	trigger	pass	1	modify-binary-dir 1	Mkdir binary dirs 1, Modify binary dirs 1	
+modify-binary-dir	negative	pass	0			
+modify-binary-dir	trigger	pass	3		Modify binary dirs 3	
+modify-container-entrypoint	miss	pass	0		Modify Container Entrypoint 1	
+modify-container-entrypoint	negative	pass	0			
+modify-container-entrypoint	trigger	pass	1		Modify Container Entrypoint 1	
+modify-shell-config	negative	pass	0	create-hidden-file 1, write-below-root 2	Create Hidden Files or Directories 1, Read Shell Configuration File 1, Write below root 1	
+modify-shell-config	trigger	pass	4	create-hidden-file 1, write-below-etc 2, write-below-root 2	Create Hidden Files or Directories 1, Modify Shell Configuration File 2, Write below etc 1, Write below root 1	
+read-proc-environ	negative	pass	0			
+read-proc-environ	trigger	pass	1		Read environment variable from /proc files 1	
+read-sensitive-file	negative	pass	0			
+read-sensitive-file	trigger	pass	2		Read sensitive file untrusted 1	
+read-sensitive-file-by-server	negative	pass	0	read-sensitive-file 2	Container Drift Detected (open+create) 1, Drop and execute new binary in container 1, Read sensitive file untrusted 1, Write below monitored dir 1	
+read-sensitive-file-by-server	trigger	pass	2	read-sensitive-file 2	Container Drift Detected (open+create) 1, Drop and execute new binary in container 1, Read sensitive file trusted after startup 1, Read sensitive file untrusted 1, Write below monitored dir 1	
+read-shell-config	negative	pass	0		Write below root 1	
+read-shell-config	trigger	pass	2		Read Shell Configuration File 1	
+read-ssh-information	miss	pass	0		Create Hidden Files or Directories 4, Read ssh information 1, Write below monitored dir 2	
+read-ssh-information	negative	pass	0		Create Hidden Files or Directories 4, Write below monitored dir 2	
+read-ssh-information	trigger	pass	4		Create Hidden Files or Directories 4, Read ssh information 2, Write below monitored dir 2	
+schedule-cron-job	negative	pass	0	clear-log 1	Clear Log Activities 1	
+schedule-cron-job	trigger	pass	3	write-below-etc 2	Schedule Cron Jobs 2, Write below etc 1	
+serviceaccount-token-read	negative	pass	0			
+serviceaccount-token-read	trigger	pass	1			
+update-package-repository	negative	pass	0			
+update-package-repository	trigger	pass	3		Update Package Repository 2, Write below etc 1	
+write-below-binary-dir	negative	pass	0			
+write-below-binary-dir	trigger	pass	4		Modify binary dirs 2, Write below binary dir 2	
+write-below-etc	negative	pass	0			
+write-below-etc	trigger	pass	4		Write below etc 2	
+write-below-monitored-dir	miss	pass	0	create-hidden-file 2	Create Hidden Files or Directories 2, Write below monitored dir 1	
+write-below-monitored-dir	negative	pass	0			
+write-below-monitored-dir	trigger	pass	4	create-hidden-file 2	Create Hidden Files or Directories 2, Write below monitored dir 2	
+write-below-root	negative	pass	0		Create Hidden Files or Directories 2	
+write-below-root	trigger	pass	4		Write below root 2	
+write-below-rpm-database	negative	pass	0		Launch Package Management Process in Container 1	
+write-below-rpm-database	trigger	pass	2		Write below rpm database 1	

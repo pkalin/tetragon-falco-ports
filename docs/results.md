@@ -1,5 +1,19 @@
 # Results
 
+## Files, 2026-12-22
+
+The batches `paths`, `files-read` and `files-write`, 29 policies, on the same cluster: [61 of 63 cases passed](../results/2026-12-22-files.tsv). Four policies were corrected after the first run and ran again. The two failed cases belong to `kubectl-cp-from-container`, which loaded but reported nothing. It compared a counter in the terminal of the process, and a process without a terminal has no such structure to read. It now compares the pointer to the terminal with 0, and that version has not run yet.
+
+Two limits of Tetragon 1.8 came up, five filters per selector and five `args` and `data` per hook. `tools/check` counts both.
+
+These policies cover the host as well, and some of them are noisy. On the two nodes, which did little else:
+
+- `host-path-access-in-container` reported 500 events in under five minutes, nearly all from Falco and Cilium, which mount directories of the host.
+- `create-hidden-file` reported 68, from systemd, udev, journald and runc, which write temporary files with a dot. The Falco rule is off by default.
+- `write-below-root` took the `/proc` that runc mounts for a new container for files in /. That is fixed, and starting two pods no longer sets it off.
+
+The highest memory use of an agent was 301 MiB, with 10 policies on the opening of files, against about 150 MiB before. How much slower opening a file gets has not been measured.
+
 ## Start of a container, 2026-12-22
 
 Does `podSelector: {}` leave out the host, and does it see all of a pod? A copy of `true` named `scp` ran in five places on one node, with `remote-file-copy-in-container` loaded and, as a control, the same policy without `podSelector`. Tetragon ran without its runtime hook.
@@ -12,7 +26,17 @@ Does `podSelector: {}` leave out the host, and does it see all of a pod? A copy 
 | Static pod, at container start | **no event** | event without pod data | event |
 | Static pod, 20 seconds later | event | event | not compared |
 
-So the host is left out, and the start of every container is too. The likely reason is that Tetragon learns of a pod from the API server, after its container has started. Only 0 and 20 seconds were measured, so the length of the gap is not known. Tetragon's [runtime hook](https://tetragon.io/docs/installation/runtime-hooks/) is meant to close it, which has not been tested here.
+So the host is left out, and the start of every container is too. The likely reason is that Tetragon learns of a pod from the API server, after its container has started. Only 0 and 20 seconds were measured, so the length of the gap is not known. 
+### With the runtime hook
+
+Tetragon's [runtime hook](https://tetragon.io/docs/installation/runtime-hooks/) closes the gap for normal pods. With it (tetragon-rthooks v0.9 through NRI, containerd 2.2.2) the policy reported both runs of `scp`, each with its pod. It has a price:
+
+- **A static pod did not start.** The hook refused the container although the agent was running. In the code of Tetragon 1.8 the agent looks for the pod's entry in the API server for about 50 ms and then gives up, and the hook's log shows a failure after 54 ms. The entry of a static pod is probably not there that early. The test pod was not on the list of exempt namespaces.
+- **While the agent was down, a new pod was refused**, and one in an exempt namespace (`rthooks.failAllowNamespaces`) started.
+- Starting a pod took 524 ms with the hook and 491 ms without, the median of ten each. With one run of each, that is a hint and no more.
+
+If you use the hook, exempt at least the namespace of the control plane, whose pods are often static. Without the hook, short-lived pods go unnoticed by the policies with `podSelector`.
+
 
 This holds for the policies with `podSelector`. The trigger pod runs for a long time, so none of the other results on this page show it.
 
@@ -37,7 +61,7 @@ The agent used about 300 MiB with the 11 policies of the second run that have no
 
 Four of them have changed since: `cloud-metadata-access`, `crypto-miner`, `ssh-non-standard-port` and `outbound-connection-not-allowlisted` compared IPv4 addresses only. A program with a dual-stack socket, such as a Java server, shows `::ffff:10.0.0.1` in place of `10.0.0.1`. The first would have missed the metadata address in that form, and the others would have taken a private address for a public one.
 
-Four more were rewritten later and have not run in the new form: `read-sensitive-file`, `authorized-keys-write`, `write-below-etc` and `write-below-binary-dir`. They now look at the opening of a file and its mode, as Falco does. The last three hooked every read and write before.
+Four more were rewritten for the batches about files above: `read-sensitive-file`, `authorized-keys-write`, `write-below-etc` and `write-below-binary-dir`. They now look at the opening of a file and its mode, as Falco does. The last three hooked every read and write before.
 
 Not tested: triggers on the host, arm64, and other kernels.
 
