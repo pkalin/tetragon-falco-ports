@@ -2,8 +2,8 @@
 # Tetragon port of the Falco rule "Fileless execution via memfd_create" (falco_rules.yaml, stable, falcosecurity/rules, Apache-2.0).
 # The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
 # (see ../NOTICE). Coverage against the Falco rule: partial. Tetragon resolves no path for a memfd file (the file
-# argument of a memfd has permissions but an empty path in Tetragon 1.8.0), so the memfd cannot be matched
-# by name. What fileless execution has to do is matched instead: execveat() with AT_EMPTY_PATH (fexecve) and
+# argument of a memfd has permissions but an empty path in Tetragon 1.8.0), so a path
+# selector does not match it (../experiments/experiment-memfd-name.yaml tries its name). What fileless execution has to do is matched instead: execveat() with AT_EMPTY_PATH (fexecve) and
 # execve() of /proc/self/fd/N. That also matches an exec of any other open file through its descriptor. runc,
 # which re-executes itself through /proc/self/fd, is excluded as in Falco's known_memfd_execution_processes.
 apiVersion: cilium.io/v1alpha1

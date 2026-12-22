@@ -20,7 +20,8 @@ jobs:
           persist-credentials: false
       - run: pip install pyyaml==6.0.3
       - run: tools/check
-      - run: shellcheck -x -P SCRIPTDIR hack/*.sh triggers/*.sh
+      - run: shellcheck -x -P SCRIPTDIR hack/*.sh triggers/*.sh negative/*.sh misses/*.sh
+      - run: python3 -m unittest discover -s tools
 
   # On a schedule: have the ported Falco rules changed since upstream.lock.json?
   upstream:

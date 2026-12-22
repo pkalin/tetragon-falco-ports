@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+# Can a memfd be told by its name? Its path is empty, but its directory entry is named memfd:<name>. Expect an
+# event for triggers/fileless-execution-memfd.sh and none for negative/fileless-execution-memfd.sh. runc also runs
+# itself from a memfd on some versions.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: experiment-memfd-name
+spec:
+  kprobes:
+    - call: security_bprm_check
+      syscall: false
+      message: "Program executed from a memfd"
+      tags: ["falco-port", "mitre_defense_evasion", "T1620"]
+      args:
+        - index: 0
+          type: string
+          resolve: file.f_path.dentry.d_name.name
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Prefix
+              values: ["memfd:"]
+          matchActions:
+            - action: Post

@@ -1,9 +1,41 @@
 {
   "ref": "falco-rules-5.2.0",
   "rules": {
+    "Adding ssh keys to authorized_keys": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "f8a1db8fb8647134f1d157ce370726a215dbf3f1aae3252d37066aed453ca37e"
+    },
+    "BPF Program Not Profiled": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "bdff5369b52374ff2afd93b33af76d5c171f8830b2ecfeae4bc3633fb9eb92c3"
+    },
+    "Change namespace privileges via unshare": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "a5b13c30dfc44d9e269776aed130d439aeca6bba9304c4c4e516b34f88713430"
+    },
+    "Contact EC2 Instance Metadata Service From Container": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "371071088b5056012e991041776a173cd9bf955b7da5ddf43fce677c5991b1c2"
+    },
+    "Contact cloud metadata service from container": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "7b83570fc16113c030e0af83d40c8d0281543c385162d9de9b65e685a22a0d3a"
+    },
+    "Create Hardlink Over Sensitive Files": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "48f414d0bed3584aac23d0254b4a8c002644cecd2f29fe63a7189e36857e2ac2"
+    },
+    "Create Symlink Over Sensitive Files": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "8b09e69bf1b134c0880142724bcf0725bd98e51fee132cea18eafa4d594c3cfa"
+    },
     "Detect outbound connections to common miner pool ports": {
       "file": "rules/falco-sandbox_rules.yaml",
       "sha256": "f82d1007e65919e7dae4e72a9f30f1bc95ea97b7bedaf25ca9db32f53b27a1c4"
+    },
+    "Disallowed SSH Connection Non Standard Port": {
+      "file": "rules/falco_rules.yaml",
+      "sha256": "b3f9777fb2a370186aae9f4697589ed621fdb824bd75c54d593622ccd6427cb0"
     },
     "Drop and execute new binary in container": {
       "file": "rules/falco_rules.yaml",
@@ -45,6 +77,10 @@
       "file": "rules/falco_rules.yaml",
       "sha256": "6464b197453ecc3b783cf69ca75e10e38406207e366afda1d19b1f27e88d8ea7"
     },
+    "Set Setuid or Setgid bit": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "404cf62efbaf9ecb36a74ece05971a3b2a327d9f375ed5ca1aea10772894d3ca"
+    },
     "Terminal shell in container": {
       "file": "rules/falco_rules.yaml",
       "sha256": "e395c7ffad9b453aeec1ec521131838e4094c2567e1bd6928547fb8736b08ef6"
@@ -52,6 +88,14 @@
     "Unexpected outbound connection destination": {
       "file": "archive/falco-deprecated_rules.yaml",
       "sha256": "5d6a847678a1ab138e8ff91051e8f78ea3eea510b8f63a859c822031c71cc66a"
+    },
+    "Unprivileged Delegation of Page Faults Handling to a Userspace Process": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "fbaf3a99c139b0252565e9702de13afe5fbeb3e318589e2cef8168e1220d576f"
+    },
+    "Web Server Spawned Shell": {
+      "file": "rules/falco-sandbox_rules.yaml",
+      "sha256": "0dfb3b78b13646ad6e82efa1277466f0458f7a8cd08f2211318f0493a6674006"
     },
     "Write below binary dir": {
       "file": "rules/falco-sandbox_rules.yaml",

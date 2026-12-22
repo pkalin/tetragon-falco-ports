@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
-"""Run the triggers one by one and check that Tetragon, and Falco where it has the rule, reported each. Needs PyYAML.
+"""Run the test cases one by one and compare what Tetragon and Falco reported for each. Needs PyYAML.
 
-Events are read from the agents' own logs with kubectl, so no log store is needed. A trigger passes when its own
-policy reported it and every Falco rule listed under "fires" in ports.yaml fired. Exit code 1 if any fails.
+Every policy has up to three cases, run in this order, each in its own time window:
+  trigger    its own policy must report it, and so must the Falco rules that ports.yaml expects
+  negative   a harmless lookalike: its own policy must not report it. Proves nothing if the trigger was not reported
+             in the same run, so it then fails as "unproven"
+  miss       something Falco catches and a partial port does not: its own policy must not report it. With --all-rules
+             at least one of the Falco rules it ports must
 
+Events are read from the agents' own logs with kubectl, so no log store is needed. Exit code 1 if a case fails.
 The policies (policies/) and the trigger pod (triggers/pod.yaml) must be applied. Falco must write JSON to stdout.
 
-  tools/run-triggers [--context CTX] [--only name,name] [--no-falco] [--out results/run.tsv]
+  tools/run-triggers [--context CTX] [--batch spike,wave-1] [--only name,name] [--cases trigger,negative,miss]
+                     [--no-falco | --all-rules] [--out results/run.tsv]
 """
 import argparse
 import datetime
@@ -20,7 +26,8 @@ import time
 import yaml
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-COLUMNS = ["trigger", "result", "tetragon_own_policy", "tetragon_other_policies", "falco_rules", "missing"]
+CASES = {"trigger": "triggers", "negative": "negative", "miss": "misses"}
+COLUMNS = ["policy", "case", "result", "tetragon_own_policy", "tetragon_other_policies", "falco_rules", "problem"]
 
 
 def json_lines(kubectl, target, since):
@@ -72,6 +79,21 @@ def show(count):
     return ", ".join(f"{k} {v}" for k, v in sorted(count.items()))
 
 
+def judge(case, name, port, tetragon, falco, all_rules, proven):
+    """What is wrong with one case, as a list. falco is None when Falco is not read."""
+    seen = name in tetragon
+    if case == "trigger":
+        want = port.get("fires_all", list(port["falco"])) if all_rules else port["fires"]
+        return ([] if seen else [f"policy {name} did not report it"]) + [
+            f"Falco rule {r} did not fire" for r in want if falco is not None and r not in falco]
+    if not proven:
+        return ["unproven: the trigger was not reported in this run"]
+    problems = [f"policy {name} reported it"] if seen else []
+    if case == "miss" and all_rules and not set(port["falco"]) & set(falco):
+        problems.append("Falco did not report it either")
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--context", default="")
@@ -81,39 +103,58 @@ def main():
                     metavar="NAMESPACE/SELECTOR/CONTAINER")
     ap.add_argument("--falco", default="falco/app.kubernetes.io/name=falco/falco",
                     metavar="NAMESPACE/SELECTOR/CONTAINER")
-    ap.add_argument("--no-falco", action="store_true")
-    ap.add_argument("--settle", type=int, default=10, help="seconds to wait for the events of a trigger")
-    ap.add_argument("--only", default="")
+    group = ap.add_mutually_exclusive_group()
+    group.add_argument("--no-falco", action="store_true")
+    group.add_argument("--all-rules", action="store_true",
+                       help="Falco has the stable, incubating and sandbox rules loaded, disabled ones enabled")
+    ap.add_argument("--settle", type=int, default=10, help="seconds to wait for the events of a case")
+    ap.add_argument("--only", default="", help="policies, by name")
+    ap.add_argument("--batch", default="", help="policies, by batch in ports.yaml")
+    ap.add_argument("--cases", default=",".join(CASES))
     ap.add_argument("--out", default="")
     a = ap.parse_args()
 
     ports = yaml.safe_load((ROOT / "ports.yaml").read_text())
-    names = a.only.split(",") if a.only else sorted(ports)
-    unknown = set(names) - set(ports)
-    if unknown:
-        sys.exit(f"unknown trigger: {', '.join(sorted(unknown))}")
+    only, batches, cases = (set(filter(None, x.split(","))) for x in (a.only, a.batch, a.cases))
+    for what, unknown in (("policy", only - set(ports)), ("case", cases - set(CASES)),
+                          ("batch", batches - {p["batch"] for p in ports.values()})):
+        if unknown:
+            sys.exit(f"unknown {what}: {', '.join(sorted(unknown))}")
+    if "trigger" not in cases:
+        sys.exit("the trigger case is needed: the other two prove nothing without it")
+    names = [n for n in sorted(ports) if (not only or n in only) and (not batches or ports[n]["batch"] in batches)]
+    if not names:
+        sys.exit("no policy matches --only and --batch")
     kubectl = ["kubectl"] + (["--context", a.context] if a.context else [])
     env = dict(os.environ, KUBECTL=" ".join(kubectl), NS=a.namespace, POD=a.pod)
 
     rows = []
     for name in names:
-        # --since-time has a resolution of one second, so start in a new one.
-        time.sleep(1.1)
-        since = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        subprocess.run(["sh", str(ROOT / "triggers" / f"{name}.sh")], env=env, stdout=subprocess.DEVNULL,
-                       stdin=subprocess.DEVNULL, timeout=120)
-        time.sleep(a.settle)
-        tetragon = tetragon_policies(json_lines(kubectl, agent(a.tetragon), since), a.namespace, a.pod)
-        falco = {} if a.no_falco else falco_rules(json_lines(kubectl, agent(a.falco), since), a.namespace, a.pod)
-        missing = [] if name in tetragon else [f"policy {name}"]
-        if not a.no_falco:
-            missing += [f"Falco rule {r}" for r in ports[name]["fires"] if r not in falco]
-        rows.append([name, "fail" if missing else "pass", str(tetragon.pop(name, 0)), show(tetragon), show(falco),
-                     ", ".join(missing)])
-        print("  ".join(c for c in (rows[-1][1], name, rows[-1][5]) if c), flush=True)
+        proven = False
+        for case, folder in CASES.items():
+            script = ROOT / folder / f"{name}.sh"
+            if case not in cases or not script.exists():
+                continue
+            # --since-time has a resolution of one second, so start in a new one.
+            time.sleep(1.1)
+            since = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            run = subprocess.run(["sh", str(script)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                 stdin=subprocess.DEVNULL, text=True, timeout=120)
+            time.sleep(a.settle)
+            tetragon = tetragon_policies(json_lines(kubectl, agent(a.tetragon), since), a.namespace, a.pod)
+            falco = None if a.no_falco else falco_rules(json_lines(kubectl, agent(a.falco), since), a.namespace, a.pod)
+            problems = judge(case, name, ports[name], tetragon, falco, a.all_rules, proven)
+            # A lookalike that never ran would pass unnoticed.
+            if run.returncode and case != "trigger":
+                problems.append(f"the script failed: {' '.join(run.stderr.split())[-200:]}")
+            if case == "trigger":
+                proven = name in tetragon
+            rows.append([name, case, "fail" if problems else "pass", str(tetragon.pop(name, 0)), show(tetragon),
+                         "not read" if falco is None else show(falco), "; ".join(problems)])
+            print("  ".join(c for c in (rows[-1][2], name, case, rows[-1][-1]) if c), flush=True)
     if a.out:
         pathlib.Path(a.out).write_text("".join("\t".join(r) + "\n" for r in [COLUMNS] + rows))
-    failed = sum(r[1] == "fail" for r in rows)
+    failed = sum(r[2] == "fail" for r in rows)
     print(f"{len(rows) - failed} of {len(rows)} passed")
     return bool(failed)
 

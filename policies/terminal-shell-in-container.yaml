@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Tetragon port of the Falco rule "Terminal shell in container" (falco_rules.yaml, stable, falcosecurity/rules, Apache-2.0).
 # The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
-# (see ../NOTICE). Coverage against the Falco rule: partial. Falco requires a TTY (proc.tty != 0); no selector reads the TTY, so this matches any shell that the container runtime starts directly: kubectl exec sessions with or without -t, and shell entrypoints.
+# (see ../NOTICE). Coverage against the Falco rule: partial. Falco requires a TTY (proc.tty != 0). This policy does not check it (see ../experiments/experiment-shell-tty.yaml), so it matches any shell that the container runtime starts directly: kubectl exec sessions with or without -t, and shell entrypoints.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:

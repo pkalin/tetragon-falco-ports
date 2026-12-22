@@ -1,74 +1,155 @@
 # One entry per policy: the Falco rules it ports, how close it comes, and what to expect from the trigger.
 # coverage: full (same condition), partial (narrower or different), wider (fires on more), none (not a port).
-# fires: Falco rules of the default ruleset that the trigger sets off; empty when Falco does not load the rule.
+# batch: policies that are loaded and tested together. files holds every hook on file access, which costs the most.
+# fires: Falco rules of the default ruleset that the trigger sets off.
+# fires_all: the same with all three rulesets loaded, where that is not every rule named under falco.
 # file: where the rule lives in falcosecurity/rules at the release named in upstream.lock.json.
+# Rules without a policy are in backlog.yaml.
 terminal-shell-in-container:
+  batch: spike
   falco: {Terminal shell in container: rules/falco_rules.yaml}
   coverage: partial
-  why: No selector reads the TTY, so it also reports kubectl exec without -t and shell entrypoints.
+  why: Does not check the TTY, so it also reports kubectl exec without -t and shell entrypoints. Reading the TTY is being tried in experiments/.
   fires: [Terminal shell in container]
 read-sensitive-file:
+  batch: files
   falco: {Read sensitive file untrusted: rules/falco_rules.yaml}
   coverage: partial
   why: Containers only, any open and not only for reading, and a shorter list of trusted programs.
   fires: [Read sensitive file untrusted]
 drop-and-execute:
+  batch: spike
   falco: {Drop and execute new binary in container: rules/falco_rules.yaml}
   coverage: partial
-  why: Falco knows the binary is not part of the image (overlay upper layer). Tetragon sees only the path, so this matches the usual writable directories.
+  why: Falco knows the binary is not part of the image (overlay upper layer). This matches the usual writable directories by path.
   fires: [Drop and execute new binary in container]
 execution-from-dev-shm:
+  batch: spike
   falco: {Execution from /dev/shm: rules/falco_rules.yaml}
   coverage: partial
   why: Misses a script handed to an interpreter (sh /dev/shm/x.sh), which Falco finds in the arguments.
   fires: [Execution from /dev/shm]
 fileless-execution-memfd:
+  batch: spike
   falco: {Fileless execution via memfd_create: rules/falco_rules.yaml}
   coverage: partial
-  why: Tetragon gives a memfd an empty path, so this matches any program run through a file descriptor.
+  why: A memfd has an empty path in the event, so this matches any program run through a file descriptor. Matching its name is being tried in experiments/.
   fires: [Fileless execution via memfd_create]
 ptrace-attach:
+  batch: spike
   falco: {PTRACE attached to process: rules/falco_rules.yaml, PTRACE anti-debug attempt: rules/falco_rules.yaml}
   coverage: full
   why: The same ptrace requests.
   fires: [PTRACE attached to process, PTRACE anti-debug attempt]
 kernel-module-load:
+  batch: spike
   falco: {Linux Kernel Module Injection Detected: rules/falco_rules.yaml}
   coverage: wider
   why: Reports every attempt. Falco reports only callers that hold CAP_SYS_MODULE, which the trigger pod does not.
   fires: []
+  fires_all: []
 packet-socket-in-container:
+  batch: spike
   falco: {Packet socket created in container: rules/falco_rules.yaml}
   coverage: full
   why: The same condition.
   fires: [Packet socket created in container]
 write-below-etc:
+  batch: files
   falco: {Write below etc: rules/falco-sandbox_rules.yaml}
   coverage: partial
   why: Containers only. Sees write(), not an open for writing that writes nothing. Shorter list of trusted programs.
   fires: []
 write-below-binary-dir:
+  batch: files
   falco: {Write below binary dir: rules/falco-sandbox_rules.yaml}
   coverage: partial
   why: As write-below-etc. Also covers /usr/local, which Falco's list leaves out.
   fires: []
 outbound-connection-not-allowlisted:
+  batch: spike
   falco: {Unexpected outbound connection destination: archive/falco-deprecated_rules.yaml}
   coverage: partial
   why: TCP only, and no allowlist by domain name. A template to fill in, like the Falco rule, which Falco has since retired.
   fires: []
+  fires_all: []
 setuid-to-root:
+  batch: spike
   falco: {Non sudo setuid: rules/falco-incubating_rules.yaml}
   coverage: partial
-  why: Containers only, and only calls asking for uid 0 without CAP_SETUID. Falco reports a setuid to any user by a non-root process.
+  why: Containers only, and only calls asking for uid 0. Falco reports a setuid to any other user by a non-root process.
   fires: []
 crypto-miner:
+  batch: spike
   falco: {Known Cryptominer Process Executed: rules/falco-sandbox_rules.yaml, Detect outbound connections to common miner pool ports: rules/falco-sandbox_rules.yaml}
   coverage: partial
   why: Fewer names and ports than Falco, and it does not check that the destination is a known pool.
   fires: [Drop and execute new binary in container]
+  fires_all: [Known Cryptominer Process Executed, Drop and execute new binary in container]
 serviceaccount-token-read:
+  batch: files
   falco: {}
   coverage: none
   why: No Falco rule reads the token file. Added because it is what an attacker in a pod takes first.
   fires: []
+cloud-metadata-access:
+  batch: wave-1
+  falco: {Contact cloud metadata service from container: rules/falco-incubating_rules.yaml, Contact EC2 Instance Metadata Service From Container: rules/falco-incubating_rules.yaml}
+  coverage: partial
+  why: TCP only. Falco also sees UDP.
+  fires: []
+web-server-spawned-shell:
+  batch: wave-1
+  falco: {Web Server Spawned Shell: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: Looks at the parent only. Falco goes up three generations and leaves out health checks by their command line.
+  fires: [Drop and execute new binary in container]
+  fires_all: [Web Server Spawned Shell, Drop and execute new binary in container]
+authorized-keys-write:
+  batch: files
+  falco: {Adding ssh keys to authorized_keys: rules/falco-incubating_rules.yaml}
+  coverage: partial
+  why: Sees write(), not an open for writing that writes nothing. Matches authorized_keys in any .ssh directory.
+  fires: []
+unshare-without-capability:
+  batch: wave-1
+  falco: {Change namespace privileges via unshare: rules/falco-incubating_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: []
+setuid-bit-set:
+  batch: wave-1
+  falco: {Set Setuid or Setgid bit: rules/falco-incubating_rules.yaml}
+  coverage: full
+  why: The same condition, and fchmodat2 as well.
+  fires: []
+symlink-to-sensitive-file:
+  batch: wave-1
+  falco: {Create Symlink Over Sensitive Files: rules/falco_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: [Create Symlink Over Sensitive Files]
+hardlink-to-sensitive-file:
+  batch: wave-1
+  falco: {Create Hardlink Over Sensitive Files: rules/falco_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: [Create Hardlink Over Sensitive Files]
+bpf-program-load:
+  batch: wave-1
+  falco: {BPF Program Not Profiled: rules/falco-incubating_rules.yaml}
+  coverage: full
+  why: The same condition with two more programs left out, Cilium and Tetragon.
+  fires: []
+userfaultfd-by-non-root:
+  batch: wave-1
+  falco: {Unprivileged Delegation of Page Faults Handling to a Userspace Process: rules/falco-sandbox_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: []
+ssh-non-standard-port:
+  batch: wave-1
+  falco: {Disallowed SSH Connection Non Standard Port: rules/falco_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: [Disallowed SSH Connection Non Standard Port, Drop and execute new binary in container]

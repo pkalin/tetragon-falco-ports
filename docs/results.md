@@ -1,6 +1,6 @@
 # Results
 
-Two full runs of the triggers on the same cluster, with Falco 0.45.2 (default rules, modern eBPF probe) and Tetragon 1.8.0 (the 14 policies) on every node. On 2026-12-20 the cluster had three nodes: Kubernetes 1.37.4, Ubuntu 26.04 with kernel 7.0, containerd 2.2.2, 4 vCPUs each. By 2026-12-22 it had seven.
+Two full runs of the triggers on the same cluster, with Falco 0.45.2 (default rules, modern eBPF probe) and Tetragon 1.8.0 (the first 14 policies) on every node. On 2026-12-20 the cluster had three nodes: Kubernetes 1.37.4, Ubuntu 26.04 with kernel 7.0, containerd 2.2.2, 4 vCPUs each. By 2026-12-22 it had seven.
 
 ## Triggers
 
@@ -34,6 +34,6 @@ Tried with [enforce/enforce-demo.yaml](../enforce/enforce-demo.yaml): `Sigkill` 
 
 - **A hook inside execve has no pod.** `security_bprm_check` runs while the process is still `runc init`, so the events of the first shell policy had no pod or namespace. The tracepoint `sys_exit_execve` sees the new shell with its pod.
 - **The parent of a `kubectl exec` shell is often not runc.** runc exits first and the shell moves to the containerd shim. That happened in 4 of 5 execs, so the policy accepts both.
-- **A memfd has no path.** A policy on the path prefix `/memfd:` never fired. The port matches the way such a file is run: `execveat` with `AT_EMPTY_PATH`, or `/proc/self/fd/N`.
+- **A memfd has no path.** A policy on the path prefix `/memfd:` never fired. Whether its name can be read another way is open (`experiments/`). The port matches the way such a file is run: `execveat` with `AT_EMPTY_PATH`, or `/proc/self/fd/N`.
 - **`Equal` takes at most four numbers.** `InMap` takes a set, which the five ptrace requests needed.
-- **Falco sets off `setuid-to-root`.** It runs as uid 0 without CAP_SETUID and calls `setresuid(-1, 0, -1)`, which changes nothing. No selector reads the caller's uid, so Falco is excluded by name.
+- **Falco sets off `setuid-to-root`.** It runs as uid 0 without CAP_SETUID and calls `setresuid(-1, 0, -1)`, which changes nothing. In these runs the policy left Falco out by name. It now compares the caller's uid (`matchData` on `cred.uid.val`) instead, which has not been run yet.

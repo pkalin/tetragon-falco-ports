@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Tetragon port of the Falco rule "Drop and execute new binary in container" (falco_rules.yaml, stable, falcosecurity/rules, Apache-2.0).
 # The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
-# (see ../NOTICE). Coverage against the Falco rule: partial. Falco flags any binary run from the container's writable overlay layer (proc.is_exe_upper_layer); no selector sees the overlay layer, so this matches by path: binaries run from the usual writable directories.
+# (see ../NOTICE). Coverage against the Falco rule: partial. Falco flags any binary run from the container's writable overlay layer (proc.is_exe_upper_layer); this policy matches by path instead: binaries run from the usual writable directories.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:

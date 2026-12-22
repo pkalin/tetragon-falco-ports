@@ -1,10 +1,10 @@
 #!/bin/sh
-# Drop to uid 1000, then ask for uid 0 again (the kernel refuses).
-# Expected Tetragon event: process_kprobe __x64_sys_setuid, policy setuid-to-root, uid 0, caller without CAP_SETUID.
+# Drop to uid 1, then ask for uid 0 again (the kernel refuses).
+# Expected Tetragon event: process_kprobe __x64_sys_setuid, policy setuid-to-root, uid 0.
 . "$(dirname "$0")/lib.sh"
 in_pod_py '
 import os
-os.setuid(1000)
+os.setuid(1)
 try:
     os.setuid(0)
 except PermissionError as e:

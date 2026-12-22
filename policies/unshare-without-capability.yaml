@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Change namespace privileges via unshare" (falcosecurity/rules, Apache-2.0). A
+# seccomp profile that blocks unshare, such as RuntimeDefault, stops the call before either agent sees it.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: unshare-without-capability
+spec:
+  kprobes:
+    - call: sys_unshare
+      syscall: true
+      message: "unshare in a container without CAP_SYS_ADMIN"
+      tags: ["falco-port", "mitre_privilege_escalation", "T1611"]
+      args:
+        - index: 0
+          type: int
+      selectors:
+        - matchNamespaces:
+            - namespace: Pid
+              operator: NotIn
+              values: [host_ns]
+          matchCapabilities:
+            - type: Permitted
+              operator: NotIn
+              values: ["CAP_SYS_ADMIN"]
+          matchActions:
+            - action: Post

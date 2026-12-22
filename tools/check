@@ -4,7 +4,8 @@
   tools/check                  policies, triggers, ports.yaml and docs/coverage.md agree
   tools/check --write          also rewrite docs/coverage.md from ports.yaml
   tools/check --upstream DIR   compare the ported Falco rules in DIR (a falcosecurity/rules checkout) with
-                               upstream.lock.json, including the macros and lists they use
+                               upstream.lock.json, including the macros and lists they use, and check that every
+                               rule of the three rulesets is in ports.yaml or backlog.yaml
   tools/check --upstream DIR --lock REF   rewrite upstream.lock.json; REF is the release or commit DIR is at
 """
 import argparse
@@ -19,6 +20,7 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LOCK = ROOT / "upstream.lock.json"
 TABLE = ROOT / "docs" / "coverage.md"
+FILE_HOOKS = {"security_file_permission", "security_file_open", "file_open", "fd_install", "security_mmap_file"}
 
 
 class UniqueKeys(yaml.SafeLoader):
@@ -51,7 +53,11 @@ def check_repo(ports, write):
     errors = []
     policies = {p.stem for p in (ROOT / "policies").glob("*.yaml")}
     triggers = {p.stem for p in (ROOT / "triggers").glob("*.sh")} - {"lib"}
-    for what, names in (("policy", policies), ("trigger", triggers)):
+    negatives = {p.stem for p in (ROOT / "negative").glob("*.sh")}
+    misses = {p.stem for p in (ROOT / "misses").glob("*.sh")}
+    errors += [f"{n}: a miss without an entry in ports.yaml" for n in sorted(misses - set(ports))]
+    errors += [f"{n}: has a known miss, so it is not full" for n in sorted(misses) if ports.get(n, {}).get("coverage") == "full"]
+    for what, names in (("policy", policies), ("trigger", triggers), ("negative case", negatives)):
         errors += [f"{n}: no {what}" for n in sorted(set(ports) - names)]
         errors += [f"{n}: {what} without an entry in ports.yaml" for n in sorted(names - set(ports))]
     for name in sorted(policies):
@@ -60,6 +66,9 @@ def check_repo(ports, write):
         except yaml.YAMLError as e:
             errors.append(f"{name}: {e}")
             continue
+        hooks = {h.get("call", h.get("hook")) for k in ("kprobes", "lsmhooks") for h in doc["spec"].get(k, [])}
+        if (ports.get(name, {}).get("batch") == "files") != bool(hooks & FILE_HOOKS):
+            errors.append(f"{name}: the batch files is for the policies with a hook on file access, and only for them")
         if doc["kind"] != "TracingPolicy" or doc["metadata"]["name"] != name:
             errors.append(f"{name}: want a TracingPolicy with the name of its file")
         for hook in [h for k in ("kprobes", "tracepoints", "lsmhooks") for h in doc["spec"].get(k, [])]:
@@ -102,8 +111,20 @@ def digest(rule, parts):
     return hashlib.sha256(body.encode()).hexdigest()
 
 
+def unlisted(ports, folder):
+    """Rules of the three rulesets that no file mentions, or that two files or batches mention."""
+    listed = [r for p in ports.values() for r, f in p["falco"].items() if f.startswith("rules/")]
+    listed += [r for batch in load(ROOT / "backlog.yaml").values() for r in batch["rules"]]
+    known = set()
+    for file in sorted((folder / "rules").glob("falco*_rules.yaml")):
+        known |= set(definitions(file)[0])
+    return ([f"Falco rule {r!r} is in neither ports.yaml nor backlog.yaml" for r in sorted(known - set(listed))]
+            + [f"Falco rule {r!r} is listed but does not exist" for r in sorted(set(listed) - known)]
+            + [f"Falco rule {r!r} is listed twice" for r in sorted({r for r in listed if listed.count(r) > 1})])
+
+
 def upstream(ports, folder):
-    found, errors, cache = {}, [], {}
+    found, errors, cache = {}, unlisted(ports, folder), {}
     for name, p in ports.items():
         for rule, file in p["falco"].items():
             if file not in cache:
