@@ -105,6 +105,31 @@ def lists(hook):
     return count
 
 
+def encoded(hook):
+    """Bytes the selectors of a hook take in Tetragon 1.8 (pkg/selectors/kernel.go). The agent accepts 4096, but the
+    BPF side masks every offset with INDEX_MASK, 0x3ff, so whatever lies beyond 1024 is read from the wrong place."""
+    wide = ("64", "cap")
+    types = {("matchArgs", a["index"]): a["type"] for a in hook.get("args", [])}
+    types |= {("matchData", d["index"]): d["type"] for d in hook.get("data", [])}
+    text = {"string", "file", "path", "dentry", "linux_binprm", "fd", "char_buf"}
+    size = 4 + 4 * len(hook.get("selectors", []))
+    for sel in hook.get("selectors", []):
+        size += 88 + 24 * len(sel.get("matchActions", []))
+        size += sum(12 + 4 * len(n["values"]) for n in sel.get("matchNamespaces", [])) + 20 * len(sel.get("matchCapabilities", []))
+        for part in ("matchArgs", "matchData", "matchCmdArgs"):
+            for f in sel.get(part, []):
+                kind = "string" if part == "matchCmdArgs" else types.get((part, f["args"][0] if "args" in f else f["index"]), "string")
+                if f["operator"] in ("Equal", "NotEqual") and kind in text:
+                    size += 60
+                elif f["operator"].endswith("Addr"):
+                    size += 24
+                elif f["operator"].endswith(("fix", "Port", "Map", "Range")) or f["operator"].startswith("SubString"):
+                    size += 20
+                else:
+                    size += 16 + (8 if any(w in kind for w in wide) else 4) * len(f["values"])
+    return size
+
+
 def check_repo(ports, write):
     errors = []
     policies = {p.stem: p for p in sorted((ROOT / "policies").rglob("*.yaml"))}
@@ -137,12 +162,19 @@ def check_repo(ports, write):
             errors.append(f"{name}: want a TracingPolicy with the name of its file")
         for hook in [h for k in ("kprobes", "tracepoints", "lsmhooks") for h in doc["spec"].get(k, [])]:
             errors += [f"{name}: {n} lists for {kind} on one hook, Tetragon 1.8 takes 8" for kind, n in lists(hook).items() if n > 8]
+            if (n := encoded(hook)) > 1024:
+                errors.append(f"{name}: the selectors of one hook take {n} bytes, Tetragon 1.8 reads 1024 and ignores the rest without an error")
             if (n := len(hook.get("args", [])) + len(hook.get("data", []))) > 5:
                 errors.append(f"{name}: {n} args and data on one hook, Tetragon 1.8 takes 5")
+            if (n := len(hook.get("selectors", []))) > 5:
+                errors.append(f"{name}: {n} selectors on one hook, Tetragon 1.8 takes 5")
             for sel in hook.get("selectors", []):
+                if any(f["operator"] in ("Equal", "NotEqual", "Mask") and len(f["values"]) > 4 and all(str(v).lstrip("-").isdigit() for v in f["values"])
+                       for part in ("matchArgs", "matchData") for f in sel.get(part, [])):
+                    errors.append(f"{name}: more than four numbers in one filter")
                 if (n := len(sel.get("matchArgs", [])) + len(sel.get("matchData", []))) > 5:
                     errors.append(f"{name}: {n} filters in one selector, Tetragon 1.8 takes 5")
-                if [a["action"] for a in sel.get("matchActions", [])] != ["Post"]:
+                if [a["action"] for a in sel.get("matchActions", [])] not in ([], ["Post"]):
                     errors.append(f"{name}: a ported policy only posts events")
     for name, p in ports.items():
         if p["coverage"] not in ("full", "partial", "wider", "none") or not p["why"]:

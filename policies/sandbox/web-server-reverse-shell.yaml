@@ -3,6 +3,8 @@
 # below a web server: bash -i or nc -e with the server among the three nearest ancestors, and a shell or
 # interpreter whose second argument starts like a reverse shell, with the server among the two nearest. The names
 # of the servers are matched by their start, so php-fpm8.4 counts too.
+# Without an action a selector posts an event. Leaving it out, and Postfix for -i, keep the selectors below the 1024
+# bytes that Tetragon 1.8 reads.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -40,10 +42,8 @@ spec:
               values: ["nginx", "httpd", "apache", "lighttpd", "php", "gunicorn", "uwsgi"]
           matchCmdArgs:
             - index: 0
-              operator: Equal
+              operator: Postfix
               values: ["-i", "-e"]
-          matchActions:
-            - action: Post
         - matchData:
             - index: 0
               operator: Equal
@@ -53,10 +53,8 @@ spec:
               values: ["nginx", "httpd", "apache", "lighttpd", "php", "gunicorn", "uwsgi"]
           matchCmdArgs:
             - index: 0
-              operator: Equal
+              operator: Postfix
               values: ["-i", "-e"]
-          matchActions:
-            - action: Post
         - matchData:
             - index: 0
               operator: Equal
@@ -66,10 +64,8 @@ spec:
               values: ["nginx", "httpd", "apache", "lighttpd", "php", "gunicorn", "uwsgi"]
           matchCmdArgs:
             - index: 0
-              operator: Equal
+              operator: Postfix
               values: ["-i", "-e"]
-          matchActions:
-            - action: Post
         - matchData:
             - index: 0
               operator: Equal
@@ -87,8 +83,6 @@ spec:
                   'import socket", "perl -e 'use Socket", "ruby -rsocket", "mkfifo /tmp/", "rm /tmp/f;mkfifo /tmp/",
                   "rm -f /tmp/f;mkfifo /tmp/"
                 ]
-          matchActions:
-            - action: Post
         - matchData:
             - index: 0
               operator: Equal
@@ -106,5 +100,3 @@ spec:
                   'import socket", "perl -e 'use Socket", "ruby -rsocket", "mkfifo /tmp/", "rm /tmp/f;mkfifo /tmp/",
                   "rm -f /tmp/f;mkfifo /tmp/"
                 ]
-          matchActions:
-            - action: Post

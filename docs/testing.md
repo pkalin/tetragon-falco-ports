@@ -34,7 +34,17 @@ For F, measure the same workload four times: with and without the batches `files
 tools/run-triggers --batch wave-1 --all-rules --out results/run.tsv
 ```
 
-## Limits
+## Limits of Tetragon 1.8
+
+`tools/check` counts these. The first four are refused when a policy is loaded. The last is not: the agent takes selectors of up to 4096 bytes, but the part in the kernel reads 1024, and a selector beyond that never matches.
+
+- Five selectors per hook, and five filters on arguments and data per selector.
+- Five `args` and `data` per hook.
+- Eight lists of strings per hook for each of `Equal`, `Prefix` and `Postfix`.
+- Four numbers per filter.
+- 1024 bytes of selectors per hook. An `Equal` on strings takes 60, a `Prefix` or `Postfix` 20, an empty selector 88 and its action 24.
+
+## What the tests do not show
 
 - Every trigger runs in an unprivileged container. Rules about privileged containers and host processes are not covered yet.
 - A and B show that a policy tells two cases apart. They do not show that it catches every way to do the same thing.
