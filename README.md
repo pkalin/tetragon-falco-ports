@@ -28,7 +28,7 @@ hack/kind-up.sh          # kind cluster with Falco, Tetragon, the policies and t
 tools/run-triggers       # needs PyYAML; --no-falco to check Tetragon only
 ```
 
-On an existing cluster, apply `policies/` and `triggers/pod.yaml` and point `--tetragon` and `--falco` at your agents. The results of the first run, with the overhead of both agents, are in [docs/results.md](docs/results.md).
+On an existing cluster, apply `policies/` and `triggers/pod.yaml` and point `--tetragon` and `--falco` at your agents. The results so far, with the overhead of both agents, are in [docs/results.md](docs/results.md).
 
 ## Keeping up with Falco
 

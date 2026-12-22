@@ -1,0 +1,15 @@
+trigger	result	tetragon_own_policy	tetragon_other_policies	falco_rules	missing
+crypto-miner	pass	2	drop-and-execute 1, outbound-connection-not-allowlisted 1, terminal-shell-in-container 1		
+drop-and-execute	pass	1	terminal-shell-in-container 1		
+execution-from-dev-shm	pass	1	terminal-shell-in-container 1		
+fileless-execution-memfd	pass	1			
+kernel-module-load	pass	1			
+outbound-connection-not-allowlisted	pass	1			
+packet-socket-in-container	pass	1			
+ptrace-attach	pass	2			
+read-sensitive-file	pass	2	terminal-shell-in-container 1		
+serviceaccount-token-read	pass	1	terminal-shell-in-container 1		
+setuid-to-root	pass	1			
+terminal-shell-in-container	pass	1			
+write-below-binary-dir	pass	1	terminal-shell-in-container 1		
+write-below-etc	pass	1	terminal-shell-in-container 1		

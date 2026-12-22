@@ -1,18 +1,19 @@
-# Results of 2026-12-20
+# Results
 
-Both agents on the same three nodes at the same time: Kubernetes 1.37.4, Ubuntu 26.04 with kernel 7.0, containerd 2.2.2, 4 vCPUs per node. Falco 0.45.2 with its default rules (modern eBPF probe) and Tetragon 1.8.0 with the 14 policies.
+Two full runs of the triggers on the same cluster, with Falco 0.45.2 (default rules, modern eBPF probe) and Tetragon 1.8.0 (the 14 policies) on every node. On 2026-12-20 the cluster had three nodes: Kubernetes 1.37.4, Ubuntu 26.04 with kernel 7.0, containerd 2.2.2, 4 vCPUs each. By 2026-12-22 it had seven.
 
 ## Triggers
 
-[results/2026-12-20.tsv](../results/2026-12-20.tsv) has every trigger with what each agent reported. Tetragon reported 14 of 14 with the policy written for it. Falco reported 8, the crypto miner only as a dropped binary.
+Tetragon reported 14 of 14 with the policy written for each trigger, in both runs. Falco reported 8 of the 14 triggers, the crypto miner only as a dropped binary.
 
 This does not make Tetragon the better detector. The policies were written for these triggers, and Falco ran only its default rules: 5 of the other 6 triggers match rules that Falco does not load by default or does not have, and the kernel module trigger lacks the capability Falco's rule asks for.
 
-The policies changed a little after this run. `packet-socket-in-container` lost exclusions that were specific to the test cluster, `setuid-to-root` lost a duplicate key, and comments, messages and tags were corrected. The file was written by an earlier version of `run-triggers`, so its columns differ from today's.
+- [results/2026-12-22.tsv](../results/2026-12-22.tsv): the policies as they are here, run with `--no-falco` because that cluster's Falco does not write to stdout. All 8 expected Falco rules were found in the log store for the same minutes.
+- [results/2026-12-20.tsv](../results/2026-12-20.tsv): the first run, with both agents in one table. Its columns come from an earlier version of `run-triggers`. Afterwards `packet-socket-in-container` lost exclusions specific to that cluster, `setuid-to-root` lost a duplicate key, and some tags and comments were corrected.
 
 ## Overhead
 
-One hour with both agents on a nearly idle cluster, per agent pod:
+One hour on 2026-12-20 with both agents on a nearly idle cluster of three nodes, per agent pod:
 
 | | Falco | Tetragon |
 | --- | --- | --- |
@@ -22,6 +23,8 @@ One hour with both agents on a nearly idle cluster, per agent pod:
 | Lost | no system calls dropped | 33 missed probes, on the file access hooks |
 
 The CPU figures leave out the work done in the kernel, which is charged to the traced process. They say nothing about a node under load.
+
+Memory is different under load: on a day with heavy CI builds, two Tetragon agents reached their limit of 768 MiB and were killed. Falco peaked at 200 MiB. Set the limit, and `tetragon.processCacheSize`, for your busiest node.
 
 ## Enforcement
 
