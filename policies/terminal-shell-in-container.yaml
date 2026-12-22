@@ -1,39 +1,39 @@
 # SPDX-License-Identifier: Apache-2.0
-# Tetragon port of the Falco rule "Terminal shell in container" (falco_rules.yaml, stable, falcosecurity/rules, Apache-2.0).
-# The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
-# (see ../NOTICE). Coverage against the Falco rule: partial. Falco requires a TTY (proc.tty != 0). This policy does not check it (see ../experiments/experiment-shell-tty.yaml), so it matches any shell that the container runtime starts directly: kubectl exec sessions with or without -t, and shell entrypoints.
+# Tetragon port of the Falco rule "Terminal shell in container" (falcosecurity/rules, Apache-2.0). A shell with a
+# terminal, started by the container runtime. Shell names are from Falco. Needs --parents-map-enabled.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
   name: terminal-shell-in-container
 spec:
-  # On the way out of execve, so the process is the new shell and carries its pod. A hook inside execve
-  # (security_bprm_check) still sees "runc init", which has no pod yet.
-  tracepoints:
-    - subsystem: syscalls
-      event: sys_exit_execve
-      message: "Shell started by the container runtime (kubectl exec or a shell entrypoint)"
+  kprobes:
+    # Runs at the end of exec, so the process is the new shell and carries its pod. A hook earlier in exec
+    # (security_bprm_check) still sees "runc init", which has no pod yet.
+    - call: proc_exec_connector
+      syscall: false
+      message: "Shell with a terminal started by the container runtime"
       tags: ["falco-port", "mitre_execution", "T1059"]
-      args:
-        # Field 5 of the tracepoint (after the four common fields and __syscall_nr) is ret, shown in the event. No
-        # selector on it: the process is the shell only when the exec succeeded, so matchBinaries already implies it.
-        - index: 4
-          type: int64
+      data:
+        # NULL without a terminal, which reads as 0.
+        - index: 0
+          type: int
+          source: current_task
+          resolve: signal.tty.count
       selectors:
         - matchNamespaces:
             - namespace: Pid
               operator: NotIn
               values: [host_ns]
-          # shell_binaries from Falco, matched on the path given to execve (/bin/sh stays /bin/sh).
           matchBinaries:
             - operator: Postfix
               values: ["/ash", "/bash", "/csh", "/ksh", "/sh", "/tcsh", "/zsh", "/dash"]
-          # container_entrypoint from Falco: the parent is the runtime. runc re-executes itself as "runc init"
-          # and then execs the container's process, so the shell's parent is runc; with `runc exec --detach`
-          # (kubectl exec) runc often exits first and the shell is re-parented to the containerd shim, its
-          # subreaper (4 of 5 execs on the test cluster). Both count.
+          # With kubectl exec, runc often exits first and the shell moves to the containerd shim. Both count.
           matchParentBinaries:
             - operator: Postfix
               values: ["/runc", "/crun", "/containerd-shim-runc-v2"]
+          matchData:
+            - index: 0
+              operator: GreaterThan
+              values: ["0"]
           matchActions:
             - action: Post

@@ -15,6 +15,8 @@ A to D belong on a cluster you can throw away. E and F need a cluster that does 
 
 For F, measure the same workload four times: with and without the `files` batch, each at the default `tetragon.processCacheSize` and at a smaller one. Record memory, CPU and missed probes per agent. Two different workloads cannot be compared.
 
+`--all-rules` needs `rule_matching: all` in Falco's configuration. By default Falco stops at the first rule that matches an event, so one rule hides another.
+
 ## Batches
 
 `ports.yaml` puts each policy in a batch. Load and test one batch at a time, and delete it before the next.
@@ -28,13 +30,6 @@ For F, measure the same workload four times: with and without the `files` batch,
 ```sh
 tools/run-triggers --batch wave-1 --all-rules --out results/run.tsv
 ```
-
-## Experiments
-
-`experiments/` holds policies that answer one question each and are not ports. Load them by hand, run the trigger named in the header and look at the events:
-
-- `experiment-shell-tty`: can a policy tell `kubectl exec -t` from `kubectl exec`?
-- `experiment-memfd-name`: can a policy match a memfd by its name?
 
 ## Limits
 

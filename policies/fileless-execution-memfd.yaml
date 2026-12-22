@@ -1,55 +1,28 @@
 # SPDX-License-Identifier: Apache-2.0
-# Tetragon port of the Falco rule "Fileless execution via memfd_create" (falco_rules.yaml, stable, falcosecurity/rules, Apache-2.0).
-# The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
-# (see ../NOTICE). Coverage against the Falco rule: partial. Tetragon resolves no path for a memfd file (the file
-# argument of a memfd has permissions but an empty path in Tetragon 1.8.0), so a path
-# selector does not match it (../experiments/experiment-memfd-name.yaml tries its name). What fileless execution has to do is matched instead: execveat() with AT_EMPTY_PATH (fexecve) and
-# execve() of /proc/self/fd/N. That also matches an exec of any other open file through its descriptor. runc,
-# which re-executes itself through /proc/self/fd, is excluded as in Falco's known_memfd_execution_processes.
+# Tetragon port of the Falco rule "Fileless execution via memfd_create" (falcosecurity/rules, Apache-2.0). A memfd
+# has no path, but its directory entry is named memfd:<name>. runc runs itself from a memfd and is left out, as in
+# Falco.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
   name: fileless-execution-memfd
 spec:
   kprobes:
-    - call: sys_execveat
-      syscall: true
-      message: "Program executed from a file descriptor (fexecve), the way a memfd binary is run"
-      tags: ["falco-port", "mitre_defense_evasion", "T1620"]
-      args:
-        - index: 0
-          type: int
-        - index: 4
-          type: int
-      selectors:
-        # AT_EMPTY_PATH (0x1000): run the file the descriptor refers to.
-        - matchArgs:
-            - index: 4
-              operator: Mask
-              values: ["4096"]
-          # runc re-executes itself through /proc/self/fd; systemd (255 and later) starts every unit through
-          # /proc/self/fd/N of its systemd-executor.
-          matchBinaries:
-            - operator: NotPostfix
-              values: ["/runc", "/crun", "/systemd"]
-          matchActions:
-            - action: Post
-    - call: sys_execve
-      syscall: true
-      message: "Program executed from /proc/self/fd, the way a memfd binary is run"
+    - call: security_bprm_check
+      syscall: false
+      message: "Program executed from a memfd"
       tags: ["falco-port", "mitre_defense_evasion", "T1620"]
       args:
         - index: 0
           type: string
+          resolve: file.f_path.dentry.d_name.name
       selectors:
         - matchArgs:
             - index: 0
               operator: Prefix
-              values: ["/proc/self/fd/"]
-          # runc re-executes itself through /proc/self/fd; systemd (255 and later) starts every unit through
-          # /proc/self/fd/N of its systemd-executor.
+              values: ["memfd:"]
           matchBinaries:
             - operator: NotPostfix
-              values: ["/runc", "/crun", "/systemd"]
+              values: ["/runc", "/crun"]
           matchActions:
             - action: Post

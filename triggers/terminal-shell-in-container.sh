@@ -1,6 +1,6 @@
 #!/bin/sh
 # An interactive shell in the container through kubectl exec -it.
-# Expected Tetragon event: process_tracepoint sys_exit_execve, policy terminal-shell-in-container, binary /usr/bin/sh.
+# Expected Tetragon event: process_kprobe proc_exec_connector, policy terminal-shell-in-container, binary /usr/bin/sh.
 . "$(dirname "$0")/lib.sh"
 # script(1) gives kubectl a terminal, so the exec session gets a TTY as a person's would.
 if [ "$(uname)" = Darwin ]; then

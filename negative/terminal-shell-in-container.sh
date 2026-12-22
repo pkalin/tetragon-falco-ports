@@ -1,5 +1,5 @@
 #!/bin/sh
-# kubectl exec of a program that is not a shell.
+# A shell through kubectl exec without a terminal.
 # shellcheck source=../triggers/lib.sh
 . "$(dirname "$0")/../triggers/lib.sh"
-in_pod_py 'print("ok")'
+in_pod 'echo ok; true'

@@ -1,8 +1,22 @@
 # Results
 
+## All rulesets, 2026-12-22
+
+24 policies and 56 cases, with Tetragon 1.8.0 and Falco 0.45.2 on two nodes with kernel 7.0. Falco had the stable, incubating and sandbox rules of falco-rules-5.2.0 loaded, including the ones that are off by default.
+
+Every policy loaded and reported its trigger. No policy reported its lookalike or its known miss. 48 cases passed in the [first run](../results/2026-12-22-all-rules.tsv); the 8 failures were all on the Falco side. Falco stops at the first matching rule by default, so the five policies behind those failures ran again with `rule_matching: all`, and 11 of their 14 cases [passed](../results/2026-12-22-all-rules-matching-all.tsv). The remaining three:
+
+- `write-below-binary-dir`, trigger: it wrote to /usr/local/bin, which the Falco rule does not cover. It now writes to /usr/bin.
+- `cloud-metadata-access`, known miss: Falco did not report a UDP `sendto` without `connect` either. The case now uses `connect`.
+- `unshare-without-capability`, trigger: Falco did not report `unshare(CLONE_NEWUSER)`, which succeeded. A possible reason is that it reads the capabilities after the call, when the process holds all of them in its new namespace. The trigger now also makes a call that the kernel refuses.
+
+The corrected cases have not run yet.
+
+## First 14 policies
+
 Two full runs of the triggers on the same cluster, with Falco 0.45.2 (default rules, modern eBPF probe) and Tetragon 1.8.0 (the first 14 policies) on every node. On 2026-12-20 the cluster had three nodes: Kubernetes 1.37.4, Ubuntu 26.04 with kernel 7.0, containerd 2.2.2, 4 vCPUs each. By 2026-12-22 it had seven.
 
-## Triggers
+### Triggers
 
 Tetragon reported 14 of 14 with the policy written for each trigger, in both runs. Falco reported 8 of the 14 triggers, the crypto miner only as a dropped binary.
 
@@ -11,7 +25,7 @@ This does not make Tetragon the better detector. The policies were written for t
 - [results/2026-12-22.tsv](../results/2026-12-22.tsv): the policies as they are here, run with `--no-falco` because that cluster's Falco does not write to stdout. All 8 expected Falco rules were found in the log store for the same minutes.
 - [results/2026-12-20.tsv](../results/2026-12-20.tsv): the first run, with both agents in one table. Its columns come from an earlier version of `run-triggers`. Afterwards `packet-socket-in-container` lost exclusions specific to that cluster, `setuid-to-root` lost a duplicate key, and some tags and comments were corrected.
 
-## Overhead
+### Overhead
 
 One hour on 2026-12-20 with both agents on a nearly idle cluster of three nodes, per agent pod:
 
@@ -26,14 +40,14 @@ The CPU figures leave out the work done in the kernel, which is charged to the t
 
 Memory is different under load: on a day with heavy CI builds, two Tetragon agents reached their limit of 768 MiB and were killed. Falco peaked at 200 MiB. Set the limit, and `tetragon.processCacheSize`, for your busiest node.
 
-## Enforcement
+### Enforcement
 
 Tried with [enforce/enforce-demo.yaml](../enforce/enforce-demo.yaml): `Sigkill` on opening `/etc/shadow` killed `cat` (exit code 137), and `Override` made `ptrace(PTRACE_ATTACH)` fail with EPERM while the caller went on.
 
 ## Pitfalls
 
-- **A hook inside execve has no pod.** `security_bprm_check` runs while the process is still `runc init`, so the events of the first shell policy had no pod or namespace. The tracepoint `sys_exit_execve` sees the new shell with its pod.
+- **A hook inside execve has no pod.** `security_bprm_check` runs while the process is still `runc init`, so the events of the first shell policy had no pod or namespace. The tracepoint `sys_exit_execve` sees the new shell with its pod, and so does a kprobe on `proc_exec_connector`.
 - **The parent of a `kubectl exec` shell is often not runc.** runc exits first and the shell moves to the containerd shim. That happened in 4 of 5 execs, so the policy accepts both.
-- **A memfd has no path.** A policy on the path prefix `/memfd:` never fired. Whether its name can be read another way is open (`experiments/`). The port matches the way such a file is run: `execveat` with `AT_EMPTY_PATH`, or `/proc/self/fd/N`.
+- **A memfd has no path.** A policy on the path prefix `/memfd:` never fired. Its directory entry does have a name, `memfd:<name>`, which `resolve` can read.
 - **`Equal` takes at most four numbers.** `InMap` takes a set, which the five ptrace requests needed.
-- **Falco sets off `setuid-to-root`.** It runs as uid 0 without CAP_SETUID and calls `setresuid(-1, 0, -1)`, which changes nothing. In these runs the policy left Falco out by name. It now compares the caller's uid (`matchData` on `cred.uid.val`) instead, which has not been run yet.
+- **Falco sets off `setuid-to-root`.** It runs as uid 0 without CAP_SETUID and calls `setresuid(-1, 0, -1)`, which changes nothing. In these runs the policy left Falco out by name. It now compares the caller's uid (`matchData` on `cred.uid.val`) instead.

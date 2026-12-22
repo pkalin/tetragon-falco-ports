@@ -4,7 +4,7 @@
 
 Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 25 of the 95 rules are ported so far.
 
-Of the 23 ports, 9 use the same condition, 13 are partial and 1 fires on more. [docs/coverage.md](docs/coverage.md) has the reason for each. Only the first 14 policies have run on a cluster; the other 10 and the current `setuid-to-root` have not.
+Of the 23 ports, 11 use the same condition, 11 are partial and 1 fires on more. [docs/coverage.md](docs/coverage.md) has the reason for each. All 24 have run on a cluster. `terminal-shell-in-container` and `fileless-execution-memfd` were rewritten since, and the new versions have not.
 
 ## Use
 

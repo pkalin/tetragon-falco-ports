@@ -1,0 +1,15 @@
+policy	case	result	tetragon_own_policy	tetragon_other_policies	falco_rules	problem
+cloud-metadata-access	trigger	pass	1		Contact EC2 Instance Metadata Service From Container 1, Contact cloud metadata service from container 1	
+cloud-metadata-access	negative	pass	0			
+cloud-metadata-access	miss	fail	0			Falco did not report it either
+crypto-miner	trigger	pass	2		Drop and execute new binary in container 1, Known Cryptominer Process Executed 1	
+crypto-miner	negative	pass	0			
+crypto-miner	miss	pass	0	write-below-binary-dir 1	Drop and execute new binary in container 1, Known Cryptominer Process Executed 1, Write below monitored dir 1	
+unshare-without-capability	trigger	fail	1			Falco rule Change namespace privileges via unshare did not fire
+unshare-without-capability	negative	pass	0			
+web-server-spawned-shell	trigger	pass	1	write-below-binary-dir 1	Drop and execute new binary in container 1, Run shell untrusted 1, Web Server Spawned Shell 1, Write below monitored dir 1	
+web-server-spawned-shell	negative	pass	0			
+web-server-spawned-shell	miss	pass	0	write-below-binary-dir 1	Drop and execute new binary in container 5, Run shell untrusted 1, Web Server Spawned Shell 1, Write below monitored dir 1	
+write-below-binary-dir	trigger	fail	1		Write below monitored dir 1	Falco rule Write below binary dir did not fire
+write-below-binary-dir	negative	pass	0			
+write-below-binary-dir	miss	pass	0		Modify binary dirs 1, Write below binary dir 1	

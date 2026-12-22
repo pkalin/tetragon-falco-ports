@@ -1,0 +1,57 @@
+policy	case	result	tetragon_own_policy	tetragon_other_policies	falco_rules	problem
+crypto-miner	trigger	fail	2	drop-and-execute 1, outbound-connection-not-allowlisted 1, terminal-shell-in-container 1	Drop and execute new binary in container 1	Falco rule Known Cryptominer Process Executed did not fire
+crypto-miner	negative	pass	0			
+crypto-miner	miss	fail	0	terminal-shell-in-container 1	Drop and execute new binary in container 1, Write below monitored dir 1	Falco did not report it either
+drop-and-execute	trigger	pass	1	terminal-shell-in-container 1	Drop and execute new binary in container 1	
+drop-and-execute	negative	pass	0	terminal-shell-in-container 1		
+drop-and-execute	miss	pass	0	terminal-shell-in-container 1	Drop and execute new binary in container 1	
+execution-from-dev-shm	trigger	pass	1	terminal-shell-in-container 1	Execution from /dev/shm 1	
+execution-from-dev-shm	negative	pass	0	terminal-shell-in-container 1		
+execution-from-dev-shm	miss	pass	0	terminal-shell-in-container 1	Execution from /dev/shm 1	
+fileless-execution-memfd	trigger	pass	1		Fileless execution via memfd_create 1	
+fileless-execution-memfd	negative	pass	0			
+kernel-module-load	trigger	pass	1			
+kernel-module-load	negative	pass	0	terminal-shell-in-container 1		
+outbound-connection-not-allowlisted	trigger	pass	1			
+outbound-connection-not-allowlisted	negative	pass	0			
+packet-socket-in-container	trigger	pass	1		Packet socket created in container 1	
+packet-socket-in-container	negative	pass	0			
+ptrace-attach	trigger	pass	2		PTRACE anti-debug attempt 1, PTRACE attached to process 1	
+ptrace-attach	negative	pass	0			
+setuid-to-root	trigger	pass	1		Non sudo setuid 2	
+setuid-to-root	negative	pass	0		Non sudo setuid 1	
+setuid-to-root	miss	pass	0		Non sudo setuid 2	
+terminal-shell-in-container	trigger	pass	1		Terminal shell in container 1	
+terminal-shell-in-container	negative	pass	0			
+bpf-program-load	trigger	pass	1		BPF Program Not Profiled 1	
+bpf-program-load	negative	pass	0			
+cloud-metadata-access	trigger	fail	1		Contact EC2 Instance Metadata Service From Container 1	Falco rule Contact cloud metadata service from container did not fire
+cloud-metadata-access	negative	pass	0			
+cloud-metadata-access	miss	fail	0			Falco did not report it either
+hardlink-to-sensitive-file	trigger	pass	1		Create Hardlink Over Sensitive Files 1	
+hardlink-to-sensitive-file	negative	pass	0			
+setuid-bit-set	trigger	pass	1		Set Setuid or Setgid bit 1, Write below monitored dir 1	
+setuid-bit-set	negative	pass	0		Write below monitored dir 1	
+ssh-non-standard-port	trigger	pass	1		Disallowed SSH Connection Non Standard Port 1, Drop and execute new binary in container 1, Write below monitored dir 1	
+ssh-non-standard-port	negative	pass	0		Drop and execute new binary in container 1, Write below monitored dir 1	
+symlink-to-sensitive-file	trigger	pass	1		Create Symlink Over Sensitive Files 1	
+symlink-to-sensitive-file	negative	pass	0			
+unshare-without-capability	trigger	fail	1			Falco rule Change namespace privileges via unshare did not fire
+unshare-without-capability	negative	pass	0			
+userfaultfd-by-non-root	trigger	pass	1		Non sudo setuid 1, Unprivileged Delegation of Page Faults Handling to a Userspace Process 1	
+userfaultfd-by-non-root	negative	pass	0			
+web-server-spawned-shell	trigger	fail	1		Drop and execute new binary in container 1, Run shell untrusted 1, Write below monitored dir 1	Falco rule Web Server Spawned Shell did not fire
+web-server-spawned-shell	negative	pass	0			
+web-server-spawned-shell	miss	fail	0		Drop and execute new binary in container 5, Run shell untrusted 1, Write below monitored dir 1	Falco did not report it either
+authorized-keys-write	trigger	pass	2		Adding ssh keys to authorized_keys 1, Read ssh information 1	
+authorized-keys-write	negative	pass	0		Read ssh information 1, Write below monitored dir 1	
+read-sensitive-file	trigger	pass	2		Read sensitive file untrusted 1	
+read-sensitive-file	negative	pass	0			
+serviceaccount-token-read	trigger	pass	1			
+serviceaccount-token-read	negative	pass	0			
+write-below-binary-dir	trigger	fail	1		Write below monitored dir 1	Falco rule Write below binary dir did not fire
+write-below-binary-dir	negative	pass	0			
+write-below-binary-dir	miss	pass	0		Modify binary dirs 1, Write below binary dir 1	
+write-below-etc	trigger	pass	1		Write below etc 1	
+write-below-etc	negative	pass	0			
+write-below-etc	miss	pass	0		Write below etc 1	

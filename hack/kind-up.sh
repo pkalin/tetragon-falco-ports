@@ -27,7 +27,7 @@ helm upgrade --install tetragon tetragon --repo https://helm.cilium.io "${tetrag
   --set-string tetragon.extraArgs.parents-map-enabled=true
 helm upgrade --install falco falco --repo https://falcosecurity.github.io/charts "${falco[@]}" \
   --kube-context "$ctx" -n falco --create-namespace --wait --timeout 5m \
-  --set driver.kind=modern_ebpf --set tty=true --set falco.json_output=true
+  --set driver.kind=modern_ebpf --set tty=true --set falco.json_output=true --set falco.rule_matching=all
 
 kubectl --context "$ctx" apply -f policies/ -f triggers/pod.yaml
 kubectl --context "$ctx" -n sectest-tetragon wait --for=condition=Ready pod/trigger --timeout=3m

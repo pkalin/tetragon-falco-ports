@@ -7,8 +7,8 @@
 terminal-shell-in-container:
   batch: spike
   falco: {Terminal shell in container: rules/falco_rules.yaml}
-  coverage: partial
-  why: Does not check the TTY, so it also reports kubectl exec without -t and shell entrypoints. Reading the TTY is being tried in experiments/.
+  coverage: full
+  why: The same condition.
   fires: [Terminal shell in container]
 read-sensitive-file:
   batch: files
@@ -31,8 +31,8 @@ execution-from-dev-shm:
 fileless-execution-memfd:
   batch: spike
   falco: {Fileless execution via memfd_create: rules/falco_rules.yaml}
-  coverage: partial
-  why: A memfd has an empty path in the event, so this matches any program run through a file descriptor. Matching its name is being tried in experiments/.
+  coverage: full
+  why: 'The same condition. A file on disk whose name starts with "memfd:" would match too.'
   fires: [Fileless execution via memfd_create]
 ptrace-attach:
   batch: spike
@@ -95,7 +95,7 @@ cloud-metadata-access:
   batch: wave-1
   falco: {Contact cloud metadata service from container: rules/falco-incubating_rules.yaml, Contact EC2 Instance Metadata Service From Container: rules/falco-incubating_rules.yaml}
   coverage: partial
-  why: TCP only. Falco also sees UDP.
+  why: TCP only. Falco also sees a UDP connect.
   fires: []
 web-server-spawned-shell:
   batch: wave-1
@@ -114,7 +114,7 @@ unshare-without-capability:
   batch: wave-1
   falco: {Change namespace privileges via unshare: rules/falco-incubating_rules.yaml}
   coverage: full
-  why: The same condition.
+  why: The same condition. Tetragon also reported an unshare into a new user namespace that succeeded, which Falco did not.
   fires: []
 setuid-bit-set:
   batch: wave-1
