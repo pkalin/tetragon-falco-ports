@@ -17,8 +17,9 @@ spec:
           type: sockaddr
       selectors:
         - matchArgs:
+            # A sockaddr holds one address, here the destination. Tetragon calls it SAddr.
             - index: 1
-              operator: DAddr
+              operator: SAddr
               values: ["169.254.169.254/32"]
           matchActions:
             - action: Post
