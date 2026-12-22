@@ -4,7 +4,7 @@
 
 Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 91 of the 95 rules are ported, and 4 have a reason.
 
-Of the 87 ports, 29 use the same condition, 23 report more and 35 miss something. [docs/coverage.md](docs/coverage.md) has the reason for each, and the differences that hold for all of them. 87 of the 88 policies have passed their tests on Tetragon 1.8.0, see [docs/results.md](docs/results.md). `container-run-as-root` works, but has not been compared with Falco yet.
+Of the 87 ports, 29 use the same condition, 23 report more and 35 miss something. [docs/coverage.md](docs/coverage.md) has the reason for each, and the differences that hold for all of them. All 88 policies have passed their tests on Tetragon 1.8.0, see [docs/results.md](docs/results.md).
 
 ## Use
 

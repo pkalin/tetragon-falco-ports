@@ -1,8 +1,12 @@
 policy	case	result	tetragon_own_policy	tetragon_other_policies	falco_rules	problem
 change-thread-namespace	trigger	pass	1		Change thread namespace 1	
 change-thread-namespace	negative	pass	0			
+container-run-as-root	trigger	pass	1		BPF Program Not Profiled 24, Container Access to Host Sensitive Paths 3, Container Run as Root User 1, Create Hidden Files or Directories 86, Launch Sensitive Mount Container 2, Non sudo setuid 2	
+container-run-as-root	negative	pass	0		BPF Program Not Profiled 24, Container Access to Host Sensitive Paths 3, Create Hidden Files or Directories 87, Launch Sensitive Mount Container 2, Non sudo setuid 2	
 debugfs-in-privileged-container	trigger	pass	1		Container Drift Detected (open+create) 1, Debugfs Launched in Privileged Container 1, Drop and execute new binary in container 1, Write below monitored dir 1	
 debugfs-in-privileged-container	negative	pass	0			
+device-access-in-container	trigger	pass	1		Create files below dev 1, Privileged Container Device Access 1	
+device-access-in-container	negative	pass	0			
 launch-capable-container	trigger	pass	1		Launch Excessively Capable Container 1, Launch Privileged Container 1, Launch Sensitive Mount Container 1	
 launch-capable-container	negative	pass	0		Launch Sensitive Mount Container 1	
 launch-privileged-container	trigger	pass	1		Launch Excessively Capable Container 1, Launch Privileged Container 1, Launch Sensitive Mount Container 1	
@@ -11,11 +15,9 @@ launch-sensitive-mount	trigger	pass	1		BPF Program Not Profiled 24, Container Ac
 launch-sensitive-mount	negative	pass	0		BPF Program Not Profiled 24, Container Access to Host Sensitive Paths 41, Create Hidden Files or Directories 88, Launch Sensitive Mount Container 2, Non sudo setuid 3	
 mount-in-privileged-container	trigger	pass	1		Mount Launched in Privileged Container 1	
 mount-in-privileged-container	negative	pass	0		Privileged Container Device Access 2	
+release-agent-write	trigger	pass	2		Detect release_agent File Container Escapes 1	
+release-agent-write	negative	pass	0			
 system-user-interactive	trigger	pass	6		Container Drift Detected (open+create) 1, Drop and execute new binary in container 13, System user interactive 18, Write below monitored dir 1	
 system-user-interactive	negative	pass	0		Container Drift Detected (open+create) 1, Drop and execute new binary in container 13, Write below monitored dir 1	
 user-management-on-host	trigger	pass	1		User mgmt binaries 1	
 user-management-on-host	negative	pass	0		Create Hidden Files or Directories 1	
-device-access-in-container	trigger	pass	1		Create files below dev 1, Privileged Container Device Access 1	
-device-access-in-container	negative	pass	0			
-release-agent-write	trigger	pass	2		Detect release_agent File Container Escapes 1	
-release-agent-write	negative	pass	0			

@@ -2,7 +2,7 @@
 
 ## Privileged containers and the host, 2026-12-22
 
-The batches `privileged` and `files-privileged`, 11 policies: [20 of 20 cases passed](../results/2026-12-22-privileged.tsv) for ten of them. `container-run-as-root` reported the start of every pod that ran as root and none that did not, but the Falco rule it is compared with did not fire, so it has to run again.
+The batches `privileged` and `files-privileged`, 11 policies: [22 of 22 cases passed](../results/2026-12-22-privileged.tsv). `container-run-as-root` took a second run, because the Falco rule it is compared with is off by default and had not been switched on.
 
 **The start of a container is visible without the runtime hook.** Three policies look at the first process of a container without a `podSelector`, and each saw it. The event names the program and its parent, not the pod or the container, because the agent does not know them yet. The runner looked for the pod at first and counted nothing, so the four cases of `launch-capable-container` and `launch-privileged-container` were counted again from the recorded events.
 
