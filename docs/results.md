@@ -1,5 +1,15 @@
 # Results
 
+## Privileged containers and the host, 2026-12-22
+
+The batches `privileged` and `files-privileged`, 11 policies: [20 of 20 cases passed](../results/2026-12-22-privileged.tsv) for ten of them. `container-run-as-root` reported the start of every pod that ran as root and none that did not, but the Falco rule it is compared with did not fire, so it has to run again.
+
+**The start of a container is visible without the runtime hook.** Three policies look at the first process of a container without a `podSelector`, and each saw it. The event names the program and its parent, not the pod or the container, because the agent does not know them yet. The runner looked for the pod at first and counted nothing, so the four cases of `launch-capable-container` and `launch-privileged-container` were counted again from the recorded events.
+
+Falco's rule Launch Sensitive Mount Container reported every container in the test, also those without a host path. The policy reported only the one with `/etc` of the node.
+
+`change-thread-namespace` reported nothing but its trigger in four and a half minutes.
+
 ## Command lines and terminals, 2026-12-22
 
 The batch `exec-3`, six policies: [17 of 17 cases passed](../results/2026-12-22-exec-3.tsv), and nothing outside the trigger pod set them off in under four minutes.

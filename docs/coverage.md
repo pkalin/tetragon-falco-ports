@@ -9,7 +9,7 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 ## Differences that hold for every policy
 
 - **Failed calls.** A policy that hooks the start of a call also reports attempts that fail, where several Falco rules ask for success. The other way round, a policy on a started program or on `tcp_connect` does not see an exec that fails or a connection without a route.
-- **Containers.** Falco asks for a container id. The policies select pods with `podSelector`, so containers outside Kubernetes are not covered, and without Tetragon's runtime hook they miss what a container does right after it starts. Falco saw it in [our test](results.md#start-of-a-container-2026-12-22). A short-lived pod can do its work unseen.
+- **Containers.** Falco asks for a container id. The policies select pods with `podSelector`, so containers outside Kubernetes are not covered, and without Tetragon's runtime hook they miss what a container does right after it starts. Falco saw it in [our test](results.md#start-of-a-container-2026-12-22). A short-lived pod can do its work unseen. The policies about the start of a container do without `podSelector` and see its first process, but at that moment the event has no pod yet.
 - **Process names.** Both compare the name the kernel keeps for a process, at most 15 characters. Falco keeps the names of ancestors from when they started. A policy reads them live, so it misses an ancestor that has exited or renamed itself.
 - **Exceptions.** Falco's lists of trusted programs are included where the table does not say otherwise. Its exceptions by image, command line or package vendor are not.
 - **Host and user namespaces.** User ids are those of the host, for both.
@@ -73,8 +73,8 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 | [`delete-shell-history`](../policies/incubating/delete-shell-history.yaml) | Delete or rename shell history | partial | Looks at the end of the name. Falco also takes a name with fish_read_history in the middle. |
 | [`download-tool-in-container`](../policies/incubating/download-tool-in-container.yaml) | Launch Ingress Remote File Copy Tools in Container | partial | Sees the output option of curl only among the first four arguments. Also reports options that start the same, such as -ofile and --output-dir. |
 | [`kubectl-cp-from-container`](../policies/incubating/kubectl-cp-from-container.yaml) | Exfiltrating Artifacts via Kubernetes Control Plane | wider | Also reports directories, which Falco leaves out. |
-| [`launch-capable-container`](../policies/incubating/launch-capable-container.yaml) | Launch Excessively Capable Container | wider | Also reports the images that Falco leaves out. |
-| [`launch-privileged-container`](../policies/incubating/launch-privileged-container.yaml) | Launch Privileged Container | partial | Recognises the container by its capabilities, so it misses a privileged one that does not run as root. Also reports the images that Falco leaves out. |
+| [`launch-capable-container`](../policies/incubating/launch-capable-container.yaml) | Launch Excessively Capable Container | wider | Also reports the images that Falco leaves out. The event names the program, not the pod. |
+| [`launch-privileged-container`](../policies/incubating/launch-privileged-container.yaml) | Launch Privileged Container | partial | Recognises the container by its capabilities, so it misses a privileged one that does not run as root. Also reports the images that Falco leaves out. The event names the program, not the pod. |
 | [`modify-shell-config`](../policies/incubating/modify-shell-config.yaml) | Modify Shell Configuration File | wider | Also covers subdirectories of /etc/zsh. |
 | [`mount-in-privileged-container`](../policies/incubating/mount-in-privileged-container.yaml) | Mount Launched in Privileged Container | partial | Recognises the container by the capabilities of the process. Also reports the storage drivers of the cloud providers, which Falco leaves out. |
 | [`network-tool-launched`](../policies/incubating/network-tool-launched.yaml) | Launch Suspicious Network Tool in Container<br>Launch Suspicious Network Tool on Host | full | The same condition. The host case is not tested. |
@@ -95,7 +95,7 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 | Policy | Falco rule | Coverage | Why |
 | --- | --- | --- | --- |
 | [`base64-decode-in-container`](../policies/sandbox/base64-decode-in-container.yaml) | Decoding Payload in Container | partial | Looks at the first three arguments, and does not see -d behind another letter, as in -id. |
-| [`container-run-as-root`](../policies/sandbox/container-run-as-root.yaml) | Container Run as Root User | full | The same condition. |
+| [`container-run-as-root`](../policies/sandbox/container-run-as-root.yaml) | Container Run as Root User | full | The same condition. The event names the program, not the pod. |
 | [`create-hidden-file`](../policies/sandbox/create-hidden-file.yaml) | Create Hidden Files or Directories | full | The same condition. |
 | [`crypto-miner`](../policies/sandbox/crypto-miner.yaml) | Known Cryptominer Process Executed<br>Detect outbound connections to common miner pool ports | partial | The same miners. The network half matches 17 of 29 ports and leaves out 80 and 443, which Falco has for the domains of known pools. TCP only, any public address where Falco asks for such a domain, and no attempt that fails for want of a route. |
 | [`device-access-in-container`](../policies/sandbox/device-access-in-container.yaml) | Privileged Container Device Access | full | The same condition. Tested with a plain file, not with a disk. |
@@ -108,7 +108,7 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 | [`interpreter-inbound`](../policies/sandbox/interpreter-inbound.yaml) | Interpreted procs inbound network activity | partial | Sees listen and accepted connections, not UDP. |
 | [`interpreter-outbound`](../policies/sandbox/interpreter-outbound.yaml) | Interpreted procs outbound network activity | partial | Sees connect() but not a UDP packet sent without it. |
 | [`kubernetes-client-in-container`](../policies/sandbox/kubernetes-client-in-container.yaml) | Kubernetes Client Tool Launched in Container | wider | Also reports the three images that Falco leaves out. |
-| [`launch-sensitive-mount`](../policies/sandbox/launch-sensitive-mount.yaml) | Launch Sensitive Mount Container | wider | Also reports the images that Falco leaves out. The event names the runtime, not the container. |
+| [`launch-sensitive-mount`](../policies/sandbox/launch-sensitive-mount.yaml) | Launch Sensitive Mount Container | partial | Reports only the paths in the list. In our test Falco reported every container, also one without a host path. The event names the runtime, not the container. |
 | [`mkdir-binary-dir`](../policies/sandbox/mkdir-binary-dir.yaml) | Mkdir binary dirs | full | The same condition. |
 | [`modify-binary-dir`](../policies/sandbox/modify-binary-dir.yaml) | Modify binary dirs | full | The same condition. |
 | [`modify-container-entrypoint`](../policies/sandbox/modify-container-entrypoint.yaml) | Modify Container Entrypoint | partial | Sees openat, not open or openat2. |

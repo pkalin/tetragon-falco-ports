@@ -29,23 +29,26 @@ restart_privileged_pod() {
 }
 
 # Start an unprivileged pod that ends at once, wait for it and delete it.
-# $1 name, $2 securityContext as JSON, $3 a host path to mount read-only (optional).
+# $1 name, $2 securityContext as JSON, $3 a host path to mount read-only (optional). A pod with a host path goes
+# to the namespace for privileged pods, because the ordinary one refuses it.
 start_pod() {
-  image=$($KUBECTL -n "$NS-privileged" get pod "$POD" -o 'jsonpath={.spec.containers[0].image}') || return 1
+  ns=$NS
+  [ -z "${3:-}" ] || ns=$NS-privileged
+  image=$($KUBECTL -n "$ns" get pod "$POD" -o 'jsonpath={.spec.containers[0].image}') || return 1
   mounts='' volumes=''
   if [ -n "${3:-}" ]; then
     mounts='{"name": "host", "mountPath": "/host", "readOnly": true}'
     volumes='{"name": "host", "hostPath": {"path": "'$3'"}}'
   fi
-  $KUBECTL -n "$NS-privileged" apply -f - <<END || return 1
+  $KUBECTL -n "$ns" apply -f - <<END || return 1
 {"apiVersion": "v1", "kind": "Pod", "metadata": {"name": "$1", "labels": {"app.kubernetes.io/name": "falco-ports-trigger"}},
  "spec": {"restartPolicy": "Never", "automountServiceAccountToken": false, "terminationGracePeriodSeconds": 1, "volumes": [$volumes],
   "containers": [{"name": "main", "image": "$image", "command": ["sleep", "2"], "securityContext": $2, "volumeMounts": [$mounts],
    "resources": {"requests": {"cpu": "10m", "memory": "16Mi"}, "limits": {"memory": "64Mi"}}}]}}
 END
-  $KUBECTL -n "$NS-privileged" wait pod "$1" --for='jsonpath={.status.phase}=Succeeded' --timeout=60s
+  $KUBECTL -n "$ns" wait pod "$1" --for='jsonpath={.status.phase}=Succeeded' --timeout=60s
   ended=$?
-  $KUBECTL -n "$NS-privileged" delete pod "$1" --wait=false
+  $KUBECTL -n "$ns" delete pod "$1" --wait=false
   return $ended
 }
 
