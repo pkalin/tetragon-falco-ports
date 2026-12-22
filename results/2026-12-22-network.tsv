@@ -15,7 +15,7 @@ nodeport-connection	negative	pass	0	connection-outside-subnet 2, interpreter-out
 nodeport-connection	trigger	pass	4	connection-outside-subnet 1, interpreter-inbound 2, interpreter-outbound 1	Interpreted procs inbound network activity 2, Interpreted procs outbound network activity 1, Unexpected K8s NodePort Connection 4, Unexpected inbound connection source 1	
 outbound-connection-not-allowlisted	negative	pass	0			
 outbound-connection-not-allowlisted	trigger	pass	1			
-redirect-std-to-socket	miss	fail	0			Falco did not report it either
+redirect-std-to-socket	miss	pass	0		Redirect STDOUT/STDIN to Network Connection in Container 1	
 redirect-std-to-socket	negative	pass	0			
 redirect-std-to-socket	trigger	pass	3		Redirect STDOUT/STDIN to Network Connection in Container 3	
 ssh-non-standard-port	negative	pass	0	outbound-connection-not-allowlisted 1	Drop and execute new binary in container 1, Write below monitored dir 1	

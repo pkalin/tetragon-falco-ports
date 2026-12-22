@@ -1,10 +1,24 @@
 # Results
 
+## Start of a container, 2026-12-22
+
+Does `podSelector: {}` leave out the host, and does it see all of a pod? A copy of `true` named `scp` ran in five places on one node, with `remote-file-copy-in-container` loaded and, as a control, the same policy without `podSelector`. Tetragon ran without its runtime hook.
+
+| Where `scp` ran | With `podSelector` | Without | Falco |
+| --- | --- | --- | --- |
+| On the host, as root | no event | event | not a container |
+| Pod, at container start | **no event** | event without pod data | event |
+| Pod, 20 seconds later | event | event | not compared |
+| Static pod, at container start | **no event** | event without pod data | event |
+| Static pod, 20 seconds later | event | event | not compared |
+
+So the host is left out, and the start of every container is too. The likely reason is that Tetragon learns of a pod from the API server, after its container has started. Only 0 and 20 seconds were measured, so the length of the gap is not known. Tetragon's [runtime hook](https://tetragon.io/docs/installation/runtime-hooks/) is meant to close it, which has not been tested here.
+
+This holds for the policies with `podSelector`. The trigger pod runs for a long time, so none of the other results on this page show it.
+
 ## Network, 2026-12-22
 
-The nine policies of the batch `network` and the four changed ones named below, on the same cluster: [26 of 27 cases passed](../results/2026-12-22-network.tsv). Tetragon did what was expected in all 27, with no events outside the trigger pod during the few minutes of the run.
-
-The failed case is the known miss of `redirect-std-to-socket`. Falco did not report it either, because `os.dup` in Python calls `fcntl` and not `dup`. The script now calls `dup`, and that version has not run yet.
+The nine policies of the batch `network` and the four changed ones named below, on the same cluster: [27 of 27 cases passed](../results/2026-12-22-network.tsv), with no events outside the trigger pod during the few minutes of the run. The known miss of `redirect-std-to-socket` passed in a second run. At first its script used `os.dup`, which calls `fcntl` in Python, so Falco had no `dup` to report.
 
 Four of the Falco rules are off by default and had to be enabled: the two about interpreters, the NodePort rule and the one about inbound sources.
 
@@ -23,7 +37,7 @@ The agent used about 300 MiB with the 11 policies of the second run that have no
 
 Four of them have changed since: `cloud-metadata-access`, `crypto-miner`, `ssh-non-standard-port` and `outbound-connection-not-allowlisted` compared IPv4 addresses only. A program with a dual-stack socket, such as a Java server, shows `::ffff:10.0.0.1` in place of `10.0.0.1`. The first would have missed the metadata address in that form, and the others would have taken a private address for a public one.
 
-Not tested: host processes, IPv6, arm64, and other kernels.
+Not tested: triggers on the host, arm64, and other kernels.
 
 ## Programs, first version, 2026-12-22
 

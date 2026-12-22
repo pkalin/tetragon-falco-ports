@@ -19,6 +19,7 @@ The folders follow Falco's rulesets: `stable`, `incubating` and `sandbox`, with 
 
 All policies only report (`action: Post`). Read these before you apply them to a cluster you care about:
 
+- 21 policies select pods with `podSelector`. Without Tetragon's [runtime hook](https://tetragon.io/docs/installation/runtime-hooks/) they do not see what a container does right after it starts, so a short-lived pod can go unnoticed. [Our test](docs/results.md#start-of-a-container-2026-12-22) has the details.
 - `write-below-etc`, `write-below-binary-dir` and `authorized-keys-write` hook `security_file_permission`, which runs on every read and write on the node. In [a benchmark by DevOps Daily](https://dev.to/devopsdaily/falco-vs-tetragon-what-your-containers-do-at-runtime-measured-1l8p), a policy on such a hook took 81% off small reads and writes. Leave the three out on I/O-heavy nodes.
 - `outbound-connection-not-allowlisted`, `k8s-api-from-container`, `connection-outside-subnet` and `unexpected-inbound-source` are templates. Put your own addresses, ports and namespaces in them.
 - When you change a policy, delete it and create it again. `kubectl apply` over an existing one sometimes left the new version silent.
