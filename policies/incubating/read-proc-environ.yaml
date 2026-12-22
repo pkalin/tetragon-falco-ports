@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Read environment variable from /proc files" (falcosecurity/rules, Apache-2.0).
+# The second argument is the mode of the open: 1 is read, 2 is write.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: read-proc-environ
+spec:
+  podSelector: {}
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "Environment of a process read from /proc"
+      tags: ["falco-port", "maturity_incubating", "mitre_discovery", "T1083"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values: ["/proc/"]
+            - args: [0]
+              operator: Postfix
+              values: ["/environ"]
+            - args: [1]
+              operator: Mask
+              values: ["1"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values: ["scsi_id", "argoexec"]
+          matchActions:
+            - action: Post

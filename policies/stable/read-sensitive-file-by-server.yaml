@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Read sensitive file trusted after startup" (falcosecurity/rules, Apache-2.0).
+# The files and the names of the servers are from Falco. The second argument is the mode of the open: 1 is read, 2
+# is write.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: read-sensitive-file-by-server
+spec:
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "Sensitive file read by a server program"
+      tags: ["falco-port", "maturity_stable", "mitre_credential_access", "T1555"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Equal
+              values: ["/etc/shadow", "/etc/sudoers", "/etc/pam.conf", "/etc/security/pwquality.conf"]
+            - args: [1]
+              operator: Mask
+              values: ["1"]
+            - args: [0]
+              operator: FileType
+              values: ["reg"]
+          matchData:
+            - index: 0
+              operator: Equal
+              values:
+                [
+                  "nginx", "httpd", "httpd-foregroun", "lighttpd", "apache", "apache2", "mysqld", "postgres",
+                  "sqlplus", "docker", "dockerd", "containerd-shim", "runc:[1:CHILD]", "pause", "exe",
+                  "docker-compose", "docker-entrypoi", "docker-runc-cur", "docker-current", "dockerd-current"
+                ]
+          matchActions:
+            - action: Post
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values: ["/etc/sudoers.d/", "/etc/pam.d/"]
+            - args: [1]
+              operator: Mask
+              values: ["1"]
+            - args: [0]
+              operator: FileType
+              values: ["reg"]
+          matchData:
+            - index: 0
+              operator: Equal
+              values:
+                [
+                  "nginx", "httpd", "httpd-foregroun", "lighttpd", "apache", "apache2", "mysqld", "postgres",
+                  "sqlplus", "docker", "dockerd", "containerd-shim", "runc:[1:CHILD]", "pause", "exe",
+                  "docker-compose", "docker-entrypoi", "docker-runc-cur", "docker-current", "dockerd-current"
+                ]
+          matchActions:
+            - action: Post

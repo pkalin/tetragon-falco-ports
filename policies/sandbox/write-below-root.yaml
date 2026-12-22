@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Write below root" (falcosecurity/rules, Apache-2.0). The known files and
+# directories are from Falco. A filter cannot say "directly in /", so the first selector leaves out the usual
+# directories. Add your own, such as /data/. The second argument is the mode of the open: 1 is read, 2 is write.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: write-below-root
+spec:
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "File in / or below /root opened for writing"
+      tags: ["falco-port", "maturity_sandbox", "mitre_persistence", "TA0003"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values: ["/"]
+            - args: [0]
+              operator: NotPrefix
+              values:
+                [
+                  "/bin/", "/boot/", "/dev/", "/etc/", "/home/", "/lib", "/media/", "/mnt/", "/opt/", "/proc/",
+                  "/root/", "/run/", "/sbin/", "/srv/", "/sys/", "/tmp/", "/usr/", "/var/"
+                ]
+            - args: [0]
+              operator: NotEqual
+              values:
+                [
+                  "/root/.monit.state", "/root/.auth_tokens", "/root/.bash_history", "/root/.ash_history",
+                  "/root/.aws/credentials", "/root/.viminfo.tmp", "/root/.lesshst", "/root/.bzr.log",
+                  "/root/.gitconfig.lock", "/root/.babel.json", "/root/.localstack", "/root/.node_repl_history",
+                  "/root/.mongorc.js", "/root/.dbshell", "/root/.augeas/history", "/root/.rnd", "/root/.wget-hsts",
+                  "/health", "/exec.fifo"
+                ]
+            - args: [1]
+              operator: Mask
+              values: ["2"]
+            - args: [0]
+              operator: FileType
+              values: ["reg"]
+          matchActions:
+            - action: Post
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values: ["/root/"]
+            - args: [0]
+              operator: NotPrefix
+              values:
+                [
+                  "/root/orcexec.", "/root/.m2", "/root/.npm", "/root/.pki", "/root/.ivy2", "/root/.config/Cypress",
+                  "/root/.config/pulse", "/root/.config/configstore", "/root/jenkins/workspace", "/root/.jenkins",
+                  "/root/.cache", "/root/.sbt", "/root/.java", "/root/.glide", "/root/.sonar", "/root/.v8flag",
+                  "/root/infaagent", "/root/.local/lib/python", "/root/.pm2", "/root/.gnupg", "/root/.pgpass",
+                  "/root/.theano", "/root/.gradle", "/root/.android", "/root/.ansible", "/root/.crashlytics",
+                  "/root/.dbus", "/root/.composer", "/root/.gconf", "/root/.nv", "/root/.local/share/jupyter",
+                  "/root/oradiag_root", "/root/workspace", "/root/jvm", "/root/.node-gyp", "/root/.oracle_jre_usage/",
+                  "/root/.ssh/", "/root/.subversion/", "/root/.nami/"
+                ]
+            - args: [0]
+              operator: NotEqual
+              values:
+                [
+                  "/root/.monit.state", "/root/.auth_tokens", "/root/.bash_history", "/root/.ash_history",
+                  "/root/.aws/credentials", "/root/.viminfo.tmp", "/root/.lesshst", "/root/.bzr.log",
+                  "/root/.gitconfig.lock", "/root/.babel.json", "/root/.localstack", "/root/.node_repl_history",
+                  "/root/.mongorc.js", "/root/.dbshell", "/root/.augeas/history", "/root/.rnd", "/root/.wget-hsts",
+                  "/health", "/exec.fifo"
+                ]
+            - args: [1]
+              operator: Mask
+              values: ["2"]
+          matchActions:
+            - action: Post

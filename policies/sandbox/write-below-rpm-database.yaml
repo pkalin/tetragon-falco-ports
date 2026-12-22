@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Write below rpm database" (falcosecurity/rules, Apache-2.0). The names of the
+# programs are from Falco. The second argument is the mode of the open: 1 is read, 2 is write.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: write-below-rpm-database
+spec:
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "RPM database opened for writing"
+      tags: ["falco-port", "maturity_sandbox", "mitre_persistence", "T1072"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values: ["/var/lib/rpm"]
+            - args: [1]
+              operator: Mask
+              values: ["2"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "probe_rpminfo",
+                  "probe_rpmverify", "salt-call", "salt-minion"
+                ]
+          matchActions:
+            - action: Post

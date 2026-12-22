@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Tetragon port of the Falco rule "Read sensitive file untrusted" (falcosecurity/rules, Apache-2.0). The files,
-# the directories and the names of trusted programs are from Falco.
+# the directories and the names of trusted programs are from Falco. The second argument is the mode of the open: 1
+# is read, 2 is write.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -9,11 +10,14 @@ spec:
   kprobes:
     - call: security_file_open
       syscall: false
-      message: "Sensitive file opened by a program that is not trusted"
+      message: "Sensitive file read by a program that is not trusted"
       tags: ["falco-port", "maturity_stable", "mitre_credential_access", "T1555"]
       args:
         - index: 0
           type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
       data:
         - index: 0
           type: string
@@ -21,9 +25,15 @@ spec:
           resolve: comm
       selectors:
         - matchArgs:
-            - index: 0
+            - args: [0]
               operator: Equal
               values: ["/etc/shadow", "/etc/sudoers", "/etc/pam.conf", "/etc/security/pwquality.conf"]
+            - args: [1]
+              operator: Mask
+              values: ["1"]
+            - args: [0]
+              operator: FileType
+              values: ["reg"]
           matchData:
             - index: 0
               operator: NotEqual
@@ -56,9 +66,15 @@ spec:
           matchActions:
             - action: Post
         - matchArgs:
-            - index: 0
+            - args: [0]
               operator: Prefix
               values: ["/etc/sudoers.d/", "/etc/pam.d/"]
+            - args: [1]
+              operator: Mask
+              values: ["1"]
+            - args: [0]
+              operator: FileType
+              values: ["reg"]
           matchData:
             - index: 0
               operator: NotEqual

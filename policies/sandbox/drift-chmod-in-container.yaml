@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Container Drift Detected (chmod)" (falcosecurity/rules, Apache-2.0). 73 is an
+# execute bit for the owner, the group or others.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: drift-chmod-in-container
+spec:
+  podSelector: {}
+  kprobes:
+    - call: security_path_chmod
+      syscall: false
+      message: "File made executable in a container"
+      tags: ["falco-port", "maturity_sandbox", "mitre_execution", "T1059"]
+      args:
+        - index: 0
+          type: path
+        - index: 1
+          type: int
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: Mask
+              values: ["73"]
+          matchActions:
+            - action: Post

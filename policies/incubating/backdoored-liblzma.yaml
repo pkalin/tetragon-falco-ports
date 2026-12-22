@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Backdoored library loaded into SSHD (CVE-2024-3094)" (falcosecurity/rules,
+# Apache-2.0). The second argument is the mode of the open: 1 is read, 2 is write.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: backdoored-liblzma
+spec:
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "sshd opened a version of liblzma that has a backdoor"
+      tags: ["falco-port", "maturity_incubating", "mitre_initial_access", "T1556"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Postfix
+              values: ["liblzma.so.5.6.0", "liblzma.so.5.6.1"]
+            - args: [1]
+              operator: Mask
+              values: ["1"]
+          matchData:
+            - index: 0
+              operator: Equal
+              values: ["sshd"]
+          matchActions:
+            - action: Post

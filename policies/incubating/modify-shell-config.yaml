@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Modify Shell Configuration File" (falcosecurity/rules, Apache-2.0). The names
+# of the files are from Falco. The second argument is the mode of the open: 1 is read, 2 is write.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: modify-shell-config
+spec:
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "Shell configuration file opened for writing"
+      tags: ["falco-port", "maturity_incubating", "mitre_persistence", "T1546.004"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Postfix
+              values:
+                [
+                  "/.bashrc", "/.bash_profile", "/.bash_history", "/.bash_login", "/.bash_logout", "/.inputrc",
+                  "/.profile", "/.cshrc", "/.login", "/.logout", "/.history", "/.tcshrc", "/.cshdirs", "/.zshenv",
+                  "/.zprofile", "/.zshrc", "/.zlogin", "/.zlogout"
+                ]
+            - args: [1]
+              operator: Mask
+              values: ["2"]
+            - args: [0]
+              operator: FileType
+              values: ["reg"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values: ["ash", "bash", "csh", "ksh", "sh", "tcsh", "zsh", "dash"]
+          matchActions:
+            - action: Post
+        - matchArgs:
+            - args: [0]
+              operator: Equal
+              values: ["/etc/profile", "/etc/bashrc", "/etc/csh.cshrc", "/etc/csh.login"]
+            - args: [1]
+              operator: Mask
+              values: ["2"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values: ["ash", "bash", "csh", "ksh", "sh", "tcsh", "zsh", "dash"]
+          matchActions:
+            - action: Post
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values: ["/etc/zsh/"]
+            - args: [1]
+              operator: Mask
+              values: ["2"]
+            - args: [0]
+              operator: FileType
+              values: ["reg"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values: ["ash", "bash", "csh", "ksh", "sh", "tcsh", "zsh", "dash"]
+          matchActions:
+            - action: Post

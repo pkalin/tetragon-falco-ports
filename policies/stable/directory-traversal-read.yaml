@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Directory traversal monitored file read" (falcosecurity/rules, Apache-2.0).
+# Compares the path as it was typed. SubString needs kernel 6.17.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: directory-traversal-read
+spec:
+  kprobes:
+    - call: sys_openat
+      syscall: true
+      message: "File opened by a path that climbs up twice"
+      tags: ["falco-port", "maturity_stable", "mitre_credential_access", "T1555"]
+      args:
+        - index: 1
+          type: string
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: real_parent.comm
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: SubString
+              values: ["../../"]
+            - index: 1
+              operator: SubString
+              values: ["/etc/", "/.ssh/", "id_rsa"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values: ["ash", "bash", "csh", "ksh", "sh", "tcsh", "zsh", "dash"]
+          matchActions:
+            - action: Post
+    - call: sys_openat2
+      syscall: true
+      message: "File opened by a path that climbs up twice"
+      tags: ["falco-port", "maturity_stable", "mitre_credential_access", "T1555"]
+      args:
+        - index: 1
+          type: string
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: real_parent.comm
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: SubString
+              values: ["../../"]
+            - index: 1
+              operator: SubString
+              values: ["/etc/", "/.ssh/", "id_rsa"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values: ["ash", "bash", "csh", "ksh", "sh", "tcsh", "zsh", "dash"]
+          matchActions:
+            - action: Post

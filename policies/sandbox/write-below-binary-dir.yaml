@@ -1,23 +1,23 @@
 # SPDX-License-Identifier: Apache-2.0
-# Tetragon port of the Falco rule "Write below binary dir" (falcosecurity/rules, Apache-2.0). Containers only.
-# bin_dir and the names of the package managers are from Falco, /usr/local is added. One event per thread and file
-# a minute.
+# Tetragon port of the Falco rule "Write below binary dir" (falcosecurity/rules, Apache-2.0). The names of the
+# package managers are from Falco. /usr/local is added. The second argument is the mode of the open: 1 is read, 2
+# is write.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
   name: write-below-binary-dir
 spec:
-  podSelector: {}
   kprobes:
-    - call: security_file_permission
+    - call: security_file_open
       syscall: false
-      message: "Write below a binary directory in a container"
+      message: "File below a binary directory opened for writing"
       tags: ["falco-port", "maturity_sandbox", "mitre_persistence", "T1543"]
       args:
         - index: 0
           type: file
-        - index: 1
-          type: int
+        - index: 0
+          type: uint32
+          resolve: f_mode
       data:
         - index: 0
           type: string
@@ -25,10 +25,10 @@ spec:
           resolve: comm
       selectors:
         - matchArgs:
-            - index: 0
+            - args: [0]
               operator: Prefix
               values: ["/bin/", "/sbin/", "/usr/bin/", "/usr/sbin/", "/usr/local/bin/", "/usr/local/sbin/"]
-            - index: 1
+            - args: [1]
               operator: Mask
               values: ["2"]
           matchData:
@@ -46,4 +46,3 @@ spec:
                 ]
           matchActions:
             - action: Post
-              rateLimit: "1m"

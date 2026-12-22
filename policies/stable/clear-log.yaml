@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Clear Log Activities" (falcosecurity/rules, Apache-2.0). The names of the log
+# files are from Falco. The second argument is the mode of the open: 1 is read, 2 is write. The third is its
+# flags. 512 is O_TRUNC.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: clear-log
+spec:
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "Log file emptied"
+      tags: ["falco-port", "maturity_stable", "mitre_defense_evasion", "T1070"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+        - index: 0
+          type: uint32
+          resolve: f_flags
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values: ["/var/log/"]
+            - args: [1]
+              operator: Mask
+              values: ["2"]
+            - args: [2]
+              operator: Mask
+              values: ["512"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values: ["containerd"]
+          matchActions:
+            - action: Post
+        - matchArgs:
+            - args: [0]
+              operator: Postfix
+              values:
+                [
+                  "/syslog", "/auth.log", "/secure", "/kern.log", "/cron", "/user.log", "/dpkg.log", "/last.log",
+                  "/yum.log", "/access_log", "/mysql.log", "/mysqld.log"
+                ]
+            - args: [1]
+              operator: Mask
+              values: ["2"]
+            - args: [2]
+              operator: Mask
+              values: ["512"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values: ["containerd"]
+          matchActions:
+            - action: Post

@@ -1,0 +1,126 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Modify binary dirs" (falcosecurity/rules, Apache-2.0). The names of the package
+# managers are from Falco. A dentry gives the path below the root of its filesystem.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: modify-binary-dir
+spec:
+  kprobes:
+    - call: security_path_unlink
+      syscall: false
+      message: "File removed from a binary directory"
+      tags: ["falco-port", "maturity_sandbox", "mitre_defense_evasion", "T1222.002"]
+      args:
+        - index: 1
+          type: dentry
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: Prefix
+              values: ["/bin/", "/sbin/", "/usr/bin/", "/usr/sbin/"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+          matchActions:
+            - action: Post
+    - call: security_path_rmdir
+      syscall: false
+      message: "Directory removed from a binary directory"
+      tags: ["falco-port", "maturity_sandbox", "mitre_defense_evasion", "T1222.002"]
+      args:
+        - index: 1
+          type: dentry
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: Prefix
+              values: ["/bin/", "/sbin/", "/usr/bin/", "/usr/sbin/"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+          matchActions:
+            - action: Post
+    - call: security_path_rename
+      syscall: false
+      message: "File renamed in, into or out of a binary directory"
+      tags: ["falco-port", "maturity_sandbox", "mitre_defense_evasion", "T1222.002"]
+      args:
+        - index: 1
+          type: dentry
+        - index: 3
+          type: dentry
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: Prefix
+              values: ["/bin/", "/sbin/", "/usr/bin/", "/usr/sbin/"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+          matchActions:
+            - action: Post
+        - matchArgs:
+            - index: 3
+              operator: Prefix
+              values: ["/bin/", "/sbin/", "/usr/bin/", "/usr/sbin/"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+          matchActions:
+            - action: Post

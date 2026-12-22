@@ -1,23 +1,23 @@
 # SPDX-License-Identifier: Apache-2.0
-# Tetragon port of the Falco rule "Write below etc" (falcosecurity/rules, Apache-2.0). Containers only, to keep
-# the hook cheap to read. The names of trusted programs and the safe directories are from Falco. One event per
-# thread and file a minute, because a program may call write() many times.
+# Tetragon port of the Falco rule "Write below etc" (falcosecurity/rules, Apache-2.0). The names of trusted
+# programs and the safe directories are from Falco. The second argument is the mode of the open: 1 is read, 2 is
+# write.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
   name: write-below-etc
 spec:
-  podSelector: {}
   kprobes:
-    - call: security_file_permission
+    - call: security_file_open
       syscall: false
-      message: "Write below /etc in a container"
+      message: "File below /etc opened for writing"
       tags: ["falco-port", "maturity_sandbox", "mitre_persistence", "T1098"]
       args:
         - index: 0
           type: file
-        - index: 1
-          type: int
+        - index: 0
+          type: uint32
+          resolve: f_mode
       data:
         - index: 0
           type: string
@@ -29,17 +29,17 @@ spec:
           resolve: real_parent.comm
       selectors:
         - matchArgs:
-            - index: 0
+            - args: [0]
               operator: Prefix
               values: ["/etc/"]
-            - index: 0
+            - args: [0]
               operator: NotPrefix
               values:
                 [
                   "/etc/cassandra/", "/etc/ssl/certs/java/", "/etc/logstash/", "/etc/nginx/conf.d/",
                   "/etc/container_environment/", "/etc/hrmconfig/", "/etc/fluent/configs.d/", "/etc/alertmanager/"
                 ]
-            - index: 1
+            - args: [1]
               operator: Mask
               values: ["2"]
           matchData:
@@ -83,4 +83,3 @@ spec:
                 ]
           matchActions:
             - action: Post
-              rateLimit: "1m"

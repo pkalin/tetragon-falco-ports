@@ -1,7 +1,8 @@
 # One entry per policy: the Falco rules it ports, how close it comes, and what to expect from the trigger.
 # coverage, apart from the differences docs/coverage.md names for all policies: full (same condition), wider (reports
 # all of it and more), partial (misses something), none (not a port).
-# batch: policies that are loaded and tested together. files holds every hook on file access, which costs the most.
+# batch: policies that are loaded and tested together. The batches files-read and files-write hold every
+# hook on the opening of files, which costs the most.
 # fires: Falco rules of the default ruleset that the trigger sets off.
 # fires_all: the same with all three rulesets loaded, where that is not every rule named under falco.
 # events: how many events of its own policy the trigger must give, where that is more than one.
@@ -13,10 +14,10 @@ terminal-shell-in-container:
   why: The same condition.
   fires: [Terminal shell in container]
 read-sensitive-file:
-  batch: files
+  batch: files-read
   falco: {Read sensitive file untrusted: rules/falco_rules.yaml}
   coverage: wider
-  why: Also reports an open for writing, and an open of the directories below /etc/sudoers.d and /etc/pam.d. Has the names of trusted programs, but not the exceptions that look at the command line or the parent.
+  why: Has the names of trusted programs, but not the exceptions by command line or parent. Also covers subdirectories of /etc/sudoers.d and /etc/pam.d.
   fires: [Read sensitive file untrusted]
 drop-and-execute:
   batch: spike
@@ -58,18 +59,19 @@ packet-socket-in-container:
   why: The same condition.
   fires: [Packet socket created in container]
 write-below-etc:
-  batch: files
+  batch: files-write
   falco: {Write below etc: rules/falco-sandbox_rules.yaml}
-  coverage: partial
-  why: Containers only. Sees write(), not an open for writing that writes nothing. Has the names of trusted programs and the safe directories, but not the exceptions for single programs and files.
+  coverage: wider
+  why: Has the names of trusted programs and the safe directories, but not the exceptions for single programs and files.
   fires: []
   events: 2
 write-below-binary-dir:
-  batch: files
+  batch: files-write
   falco: {Write below binary dir: rules/falco-sandbox_rules.yaml}
-  coverage: partial
-  why: Containers only. Sees write(), not an open for writing that writes nothing. Also covers subdirectories and /usr/local, which Falco leaves out.
+  coverage: wider
+  why: Also covers subdirectories and /usr/local, which Falco leaves out.
   fires: []
+  events: 2
 outbound-connection-not-allowlisted:
   batch: spike
   falco: {Unexpected outbound connection destination: archive/falco-deprecated_rules.yaml}
@@ -91,7 +93,7 @@ crypto-miner:
   fires: [Drop and execute new binary in container]
   fires_all: [Known Cryptominer Process Executed, Drop and execute new binary in container]
 serviceaccount-token-read:
-  batch: files
+  batch: files-read
   falco: {}
   coverage: none
   why: No Falco rule reads the token file. Added because it is what an attacker in a pod takes first.
@@ -112,10 +114,10 @@ web-server-spawned-shell:
   fires_all: [Web Server Spawned Shell, Drop and execute new binary in container]
   events: 3
 authorized-keys-write:
-  batch: files
+  batch: files-write
   falco: {Adding ssh keys to authorized_keys: rules/falco-incubating_rules.yaml}
-  coverage: partial
-  why: Sees write(), not the open, so it misses an open for writing that writes nothing, and a file the shell opens for an ssh program. Matches authorized_keys in any .ssh directory.
+  coverage: wider
+  why: Also reports authorized_keys files outside .ssh.
   fires: []
 unshare-without-capability:
   batch: wave-1
@@ -309,3 +311,159 @@ nodeport-connection:
   why: The same condition.
   fires: []
   events: 4
+directory-traversal-read:
+  batch: paths
+  falco: {Directory traversal monitored file read: rules/falco_rules.yaml}
+  coverage: partial
+  why: Sees two steps up only next to each other, and only if the typed path names /etc/, .ssh or id_rsa. Not the old system call open.
+  fires: [Directory traversal monitored file read]
+read-sensitive-file-by-server:
+  batch: files-read
+  falco: {Read sensitive file trusted after startup: rules/falco_rules.yaml}
+  coverage: wider
+  why: A policy cannot tell the age of a process, so it also reports the first five seconds. Falco leaves them out.
+  fires: [Read sensitive file trusted after startup]
+clear-log:
+  batch: files-write
+  falco: {Clear Log Activities: rules/falco_rules.yaml}
+  coverage: wider
+  why: Also reports subdirectories of /var/log, containerd excepted everywhere, and the logging images that Falco leaves out.
+  fires: [Clear Log Activities]
+  events: 2
+modify-shell-config:
+  batch: files-write
+  falco: {Modify Shell Configuration File: rules/falco-incubating_rules.yaml}
+  coverage: wider
+  why: Also covers subdirectories of /etc/zsh.
+  fires: []
+  events: 2
+schedule-cron-job:
+  batch: files-write
+  falco: {Schedule Cron Jobs: rules/falco-incubating_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: []
+  events: 2
+read-ssh-information:
+  batch: files-read
+  falco: {Read ssh information: rules/falco-incubating_rules.yaml}
+  coverage: partial
+  why: Below /home it knows the usual file names, where Falco takes every file in .ssh.
+  fires: []
+  events: 2
+create-file-below-dev:
+  batch: files-write
+  falco: {Create files below dev: rules/falco-incubating_rules.yaml}
+  coverage: wider
+  why: Also reports subdirectories of /dev, apart from shm, pts, mqueue and hugepages.
+  fires: []
+delete-shell-history:
+  batch: files-write
+  falco: {Delete or rename shell history: rules/falco-incubating_rules.yaml}
+  coverage: partial
+  why: Looks at the end of the name. Falco also takes a name with fish_read_history in the middle.
+  fires: []
+  events: 3
+read-proc-environ:
+  batch: files-read
+  falco: {Read environment variable from /proc files: rules/falco-incubating_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: []
+kubectl-cp-from-container:
+  batch: files-read
+  falco: {Exfiltrating Artifacts via Kubernetes Control Plane: rules/falco-incubating_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: []
+backdoored-liblzma:
+  batch: files-read
+  falco: {Backdoored library loaded into SSHD (CVE-2024-3094): rules/falco-incubating_rules.yaml}
+  coverage: partial
+  why: Looks at the end of the name, where Falco takes the version anywhere in the path.
+  fires: []
+read-shell-config:
+  batch: files-read
+  falco: {Read Shell Configuration File: rules/falco-sandbox_rules.yaml}
+  coverage: wider
+  why: Also covers subdirectories of /etc/zsh.
+  fires: []
+update-package-repository:
+  batch: files-write
+  falco: {Update Package Repository: rules/falco-sandbox_rules.yaml}
+  coverage: wider
+  why: Also covers other files below /etc/apt, and directories inside it.
+  fires: []
+  events: 2
+write-below-monitored-dir:
+  batch: files-write
+  falco: {Write below monitored dir: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: Also reports subdirectories, which for /usr/lib and /usr/local/lib is a lot. Below /home it knows the usual names in .ssh only.
+  fires: []
+  events: 2
+write-below-root:
+  batch: files-write
+  falco: {Write below root: rules/falco-sandbox_rules.yaml}
+  coverage: wider
+  why: Also reports every top-level directory that is not in its list, and has none of the exceptions for single programs.
+  fires: []
+  events: 2
+write-below-rpm-database:
+  batch: files-write
+  falco: {Write below rpm database: rules/falco-sandbox_rules.yaml}
+  coverage: wider
+  why: Has the names of the programs, but not the exceptions for Python scripts by command line.
+  fires: []
+modify-binary-dir:
+  batch: paths
+  falco: {Modify binary dirs: rules/falco-sandbox_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: []
+  events: 3
+mkdir-binary-dir:
+  batch: paths
+  falco: {Mkdir binary dirs: rules/falco-sandbox_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: []
+create-hidden-file:
+  batch: files-write
+  falco: {Create Hidden Files or Directories: rules/falco-sandbox_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: []
+  events: 3
+modify-container-entrypoint:
+  batch: paths
+  falco: {Modify Container Entrypoint: rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: Sees openat, not open or openat2.
+  fires: []
+host-path-access-in-container:
+  batch: files-read
+  falco: {Container Access to Host Sensitive Paths: rules/falco-sandbox_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: []
+  events: 2
+gpu-device-in-container:
+  batch: files-read
+  falco: {Container Accessing GPU Device: rules/falco-sandbox_rules.yaml}
+  coverage: full
+  why: The same condition. Tested with a plain file, not with a GPU.
+  fires: []
+  events: 2
+drift-chmod-in-container:
+  batch: paths
+  falco: {Container Drift Detected (chmod): rules/falco-sandbox_rules.yaml}
+  coverage: full
+  why: The same condition, and fchmodat2 as well.
+  fires: []
+drift-create-in-container:
+  batch: paths
+  falco: {Container Drift Detected (open+create): rules/falco-sandbox_rules.yaml}
+  coverage: partial
+  why: Sees openat, not open, creat or openat2.
+  fires: []

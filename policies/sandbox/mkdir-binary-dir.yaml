@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Mkdir binary dirs" (falcosecurity/rules, Apache-2.0). The names of the package
+# managers are from Falco. A dentry gives the path below the root of its filesystem.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: mkdir-binary-dir
+spec:
+  kprobes:
+    - call: security_path_mkdir
+      syscall: false
+      message: "Directory created below a binary directory"
+      tags: ["falco-port", "maturity_sandbox", "mitre_persistence", "T1222.002"]
+      args:
+        - index: 1
+          type: dentry
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: Prefix
+              values: ["/bin/", "/sbin/", "/usr/bin/", "/usr/sbin/"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+          matchActions:
+            - action: Post

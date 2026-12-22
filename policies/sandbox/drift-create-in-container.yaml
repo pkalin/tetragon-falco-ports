@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Container Drift Detected (open+create)" (falcosecurity/rules, Apache-2.0). Of
+# the flags 64 is O_CREAT, of the mode 73 is an execute bit for the owner, the group or others.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: drift-create-in-container
+spec:
+  podSelector: {}
+  kprobes:
+    - call: sys_openat
+      syscall: true
+      message: "Executable file created in a container"
+      tags: ["falco-port", "maturity_sandbox", "mitre_execution", "T1059"]
+      args:
+        - index: 1
+          type: string
+        - index: 2
+          type: int
+        - index: 3
+          type: int
+      selectors:
+        - matchArgs:
+            - index: 2
+              operator: Mask
+              values: ["64"]
+            - index: 3
+              operator: Mask
+              values: ["73"]
+          matchActions:
+            - action: Post

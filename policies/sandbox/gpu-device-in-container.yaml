@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Container Accessing GPU Device" (falcosecurity/rules, Apache-2.0). The devices
+# are from Falco. The second argument is the mode of the open: 1 is read, 2 is write.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: gpu-device-in-container
+spec:
+  podSelector: {}
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "GPU device opened in a container"
+      tags: ["falco-port", "maturity_sandbox", "mitre_impact", "T1496"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values: ["/dev/nvidia", "/dev/dri/renderD"]
+            - args: [1]
+              operator: Mask
+              values: ["1", "2"]
+          matchActions:
+            - action: Post
+        - matchArgs:
+            - args: [0]
+              operator: Equal
+              values: ["/dev/kfd"]
+            - args: [1]
+              operator: Mask
+              values: ["1", "2"]
+          matchActions:
+            - action: Post

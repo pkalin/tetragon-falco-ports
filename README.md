@@ -1,10 +1,10 @@
 # Falco rules as Tetragon policies
 
-47 [Tetragon](https://tetragon.io/) TracingPolicies. 46 are ports of [Falco](https://falco.org/) rules, one is an addition. Each has a script that sets it off, a harmless lookalike that must not, and a note on how close it comes to the Falco rule.
+71 [Tetragon](https://tetragon.io/) TracingPolicies. 70 are ports of [Falco](https://falco.org/) rules, one is an addition. Each has a script that sets it off, a harmless lookalike that must not, and a note on how close it comes to the Falco rule.
 
-Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 50 of the 95 rules are ported so far.
+Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 74 of the 95 rules are ported so far.
 
-Of the 46 ports, 18 use the same condition, 8 report more and 20 miss something. [docs/coverage.md](docs/coverage.md) has the reason for each, and the differences that hold for all of them. All 47 policies load on Tetragon 1.8.0 and report their trigger but not their lookalike, see [docs/results.md](docs/results.md).
+Of the 70 ports, 27 use the same condition, 19 report more and 24 miss something. [docs/coverage.md](docs/coverage.md) has the reason for each, and the differences that hold for all of them. 47 policies have been tested on Tetragon 1.8.0, see [docs/results.md](docs/results.md). Four of those have been rewritten since, and they and 24 new ones about files have not run yet.
 
 ## Use
 
@@ -20,7 +20,8 @@ The folders follow Falco's rulesets: `stable`, `incubating` and `sandbox`, with 
 All policies only report (`action: Post`). Read these before you apply them to a cluster you care about:
 
 - 21 policies select pods with `podSelector`. Without Tetragon's [runtime hook](https://tetragon.io/docs/installation/runtime-hooks/) they do not see what a container does right after it starts, so a short-lived pod can go unnoticed. [Our test](docs/results.md#start-of-a-container-2026-12-22) has the details.
-- `write-below-etc`, `write-below-binary-dir` and `authorized-keys-write` hook `security_file_permission`, which runs on every read and write on the node. In [a benchmark by DevOps Daily](https://dev.to/devopsdaily/falco-vs-tetragon-what-your-containers-do-at-runtime-measured-1l8p), a policy on such a hook took 81% off small reads and writes. Leave the three out on I/O-heavy nodes.
+- The 23 policies of the batches `files-read` and `files-write` in `ports.yaml` hook the opening of files on the whole node. Their cost has not been measured yet, so do not load all of them on a busy node at once.
+- `directory-traversal-read` and `create-hidden-file` need kernel 6.17 for the operator `SubString`.
 - `outbound-connection-not-allowlisted`, `k8s-api-from-container`, `connection-outside-subnet` and `unexpected-inbound-source` are templates. Put your own addresses, ports and namespaces in them.
 - When you change a policy, delete it and create it again. `kubectl apply` over an existing one sometimes left the new version silent.
 

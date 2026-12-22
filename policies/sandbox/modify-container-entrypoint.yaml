@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Modify Container Entrypoint" (falcosecurity/rules, Apache-2.0). As in the
+# escape through runc, CVE-2019-5736. Compares the path as it was typed. The names of the runtimes are from Falco.
+# Of the flags, 1 is O_WRONLY and 2 is O_RDWR.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: modify-container-entrypoint
+spec:
+  podSelector: {}
+  kprobes:
+    - call: sys_openat
+      syscall: true
+      message: "File opened for writing through /proc/self"
+      tags: ["falco-port", "maturity_sandbox", "mitre_initial_access", "T1611"]
+      args:
+        - index: 1
+          type: string
+        - index: 2
+          type: int
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: Equal
+              values: ["/proc/self/exe"]
+            - index: 2
+              operator: Mask
+              values: ["1", "2"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "docker", "dockerd", "containerd-shim", "runc:[1:CHILD]", "pause", "exe", "docker-compose",
+                  "docker-entrypoi", "docker-runc-cur", "docker-current", "dockerd-current"
+                ]
+          matchActions:
+            - action: Post
+        - matchArgs:
+            - index: 1
+              operator: Prefix
+              values: ["/proc/self/fd/"]
+            - index: 2
+              operator: Mask
+              values: ["1", "2"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "docker", "dockerd", "containerd-shim", "runc:[1:CHILD]", "pause", "exe", "docker-compose",
+                  "docker-entrypoi", "docker-runc-cur", "docker-current", "dockerd-current"
+                ]
+          matchActions:
+            - action: Post

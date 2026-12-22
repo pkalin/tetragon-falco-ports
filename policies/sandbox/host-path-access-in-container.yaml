@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Container Access to Host Sensitive Paths" (falcosecurity/rules, Apache-2.0).
+# The names of the runtimes are from Falco. The second argument is the mode of the open: 1 is read, 2 is write.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: host-path-access-in-container
+spec:
+  podSelector: {}
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "File of the host opened in a container"
+      tags: ["falco-port", "maturity_sandbox", "mitre_privilege_escalation", "T1611"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values: ["/host/", "/rootfs/", "/hostfs/"]
+            - args: [1]
+              operator: Mask
+              values: ["1", "2"]
+            - args: [0]
+              operator: FileType
+              values: ["reg"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values: ["containerd", "containerd-shim", "dockerd", "docker", "runc", "crio", "cri-o", "conmon", "podman"]
+          matchActions:
+            - action: Post

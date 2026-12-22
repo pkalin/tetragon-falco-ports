@@ -83,11 +83,14 @@ def table(ports):
     return "\n".join(out) + "\n"
 
 
-def string_lists(hook):
-    """Lists that go to the string maps: Equal and NotEqual with a value that is not a number."""
-    return sum(f["operator"] in ("Equal", "NotEqual") and not all(str(v).lstrip("-").isdigit() for v in f["values"])
-               for sel in hook.get("selectors", []) for part in ("matchArgs", "matchData", "matchCmdArgs")
-               for f in sel.get(part, []))
+def lists(hook):
+    """How many lists of a hook share a kind of map. Equal and NotEqual count if a value is not a number."""
+    count = dict.fromkeys(("Equal", "Prefix", "Postfix", "Addr"), 0)
+    for f in (f for sel in hook.get("selectors", []) for part in ("matchArgs", "matchData", "matchCmdArgs") for f in sel.get(part, [])):
+        kind = next((k for k in count if f["operator"].endswith(k) or f["operator"].lower().endswith(k.lower())), None)
+        if kind and not (kind == "Equal" and all(str(v).lstrip("-").isdigit() for v in f["values"])):
+            count[kind] += 1
+    return count
 
 
 def check_repo(ports, write):
@@ -108,8 +111,8 @@ def check_repo(ports, write):
             errors.append(f"{name}: {e}")
             continue
         hooks = {h.get("call", h.get("hook")) for k in ("kprobes", "lsmhooks") for h in doc["spec"].get(k, [])}
-        if (ports.get(name, {}).get("batch") == "files") != bool(hooks & FILE_HOOKS):
-            errors.append(f"{name}: the batch files is for the policies with a hook on file access, and only for them")
+        if ports.get(name, {}).get("batch", "").startswith("files-") != bool(hooks & FILE_HOOKS):
+            errors.append(f"{name}: the batches files-* are for the policies with a hook on file access, and only for them")
         if name in ports:
             want = category(ports[name])
             if path.parent != ROOT / "policies" / want:
@@ -121,8 +124,7 @@ def check_repo(ports, write):
         if doc["kind"] != "TracingPolicy" or doc["metadata"]["name"] != name:
             errors.append(f"{name}: want a TracingPolicy with the name of its file")
         for hook in [h for k in ("kprobes", "tracepoints", "lsmhooks") for h in doc["spec"].get(k, [])]:
-            if string_lists(hook) > 8:
-                errors.append(f"{name}: {string_lists(hook)} lists of strings on one hook, Tetragon 1.8 takes 8")
+            errors += [f"{name}: {n} lists for {kind} on one hook, Tetragon 1.8 takes 8" for kind, n in lists(hook).items() if n > 8]
             for sel in hook.get("selectors", []):
                 if [a["action"] for a in sel.get("matchActions", [])] != ["Post"]:
                     errors.append(f"{name}: a ported policy only posts events")

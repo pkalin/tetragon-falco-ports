@@ -1,0 +1,211 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Update Package Repository" (falcosecurity/rules, Apache-2.0). The names of the
+# package managers are from Falco, for the program and four ancestors. Index 3 of the rename is the new name. A
+# dentry gives the path below the root of its filesystem. The second argument is the mode of the open: 1 is read,
+# 2 is write.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: update-package-repository
+spec:
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "Package repository list opened for writing"
+      tags: ["falco-port", "maturity_sandbox", "mitre_execution", "T1072"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+        - index: 1
+          type: string
+          source: current_task
+          resolve: real_parent.comm
+        - index: 2
+          type: string
+          source: current_task
+          resolve: real_parent.real_parent.comm
+        - index: 3
+          type: string
+          source: current_task
+          resolve: real_parent.real_parent.real_parent.comm
+        - index: 4
+          type: string
+          source: current_task
+          resolve: real_parent.real_parent.real_parent.real_parent.comm
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values: ["/etc/apt/", "/etc/yum.repos.d/"]
+            - args: [1]
+              operator: Mask
+              values: ["2"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+            - index: 1
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+            - index: 2
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+            - index: 3
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+            - index: 4
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+          matchActions:
+            - action: Post
+    - call: security_path_rename
+      syscall: false
+      message: "Package repository list replaced by a rename"
+      tags: ["falco-port", "maturity_sandbox", "mitre_execution", "T1072"]
+      args:
+        - index: 1
+          type: dentry
+        - index: 3
+          type: dentry
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+        - index: 1
+          type: string
+          source: current_task
+          resolve: real_parent.comm
+        - index: 2
+          type: string
+          source: current_task
+          resolve: real_parent.real_parent.comm
+        - index: 3
+          type: string
+          source: current_task
+          resolve: real_parent.real_parent.real_parent.comm
+        - index: 4
+          type: string
+          source: current_task
+          resolve: real_parent.real_parent.real_parent.real_parent.comm
+      selectors:
+        - matchArgs:
+            - index: 3
+              operator: Prefix
+              values: ["/etc/apt/", "/etc/yum.repos.d/"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+            - index: 1
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+            - index: 2
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+            - index: 3
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+            - index: 4
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+          matchActions:
+            - action: Post

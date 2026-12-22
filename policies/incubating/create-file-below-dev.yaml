@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Create files below dev" (falcosecurity/rules, Apache-2.0). The allowed files
+# and programs are from Falco. The second argument is the flags of the open, 64 is O_CREAT.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: create-file-below-dev
+spec:
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "File created below /dev"
+      tags: ["falco-port", "maturity_incubating", "mitre_persistence", "T1543"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_flags
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values: ["/dev/"]
+            - args: [0]
+              operator: NotPrefix
+              values: ["/dev/tty", "/dev/shm/", "/dev/pts/", "/dev/mqueue/", "/dev/hugepages/"]
+            - args: [0]
+              operator: NotEqual
+              values:
+                [
+                  "/dev/null", "/dev/stdin", "/dev/stdout", "/dev/stderr", "/dev/random", "/dev/urandom",
+                  "/dev/console", "/dev/kmsg"
+                ]
+            - args: [1]
+              operator: Mask
+              values: ["64"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values: ["blkid", "rename_device", "update_engine", "sgdisk"]
+          matchActions:
+            - action: Post

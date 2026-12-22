@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Schedule Cron Jobs" (falcosecurity/rules, Apache-2.0). The second argument is
+# the mode of the open: 1 is read, 2 is write.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: schedule-cron-job
+spec:
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "Cron file opened for writing"
+      tags: ["falco-port", "maturity_incubating", "mitre_execution", "T1053.003"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values: ["/etc/cron"]
+            - args: [1]
+              operator: Mask
+              values: ["2"]
+          matchActions:
+            - action: Post
+    - call: proc_exec_connector
+      syscall: false
+      message: "crontab started"
+      tags: ["falco-port", "maturity_incubating", "mitre_execution", "T1053.003"]
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["crontab"]
+          matchActions:
+            - action: Post

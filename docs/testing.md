@@ -13,7 +13,7 @@ Every policy has a trigger, a lookalike and, when the port is partial, a known m
 
 A to D belong on a cluster you can throw away. E and F need a cluster that does real work, because an idle one shows neither.
 
-For F, measure the same workload four times: with and without the `files` batch, each at the default `tetragon.processCacheSize` and at a smaller one. Record memory, CPU and missed probes per agent. Two different workloads cannot be compared.
+For F, measure the same workload four times: with and without the batches `files-read` and `files-write`, each at the default `tetragon.processCacheSize` and at a smaller one. Record memory, CPU and missed probes per agent. Two different workloads cannot be compared.
 
 `--all-rules` needs `rule_matching: all` in Falco's configuration. By default Falco stops at the first rule that matches an event, so one rule hides another.
 
@@ -27,7 +27,8 @@ For F, measure the same workload four times: with and without the `files` batch,
 | `wave-1` | The second set, without hooks on file access. |
 | `exec-1`, `exec-2` | Programs recognised by name, parent or arguments. |
 | `network` | Connections, by program, address or port. |
-| `files` | Every policy with a hook on file access. |
+| `paths` | Changes to names and modes, and paths as they were typed. |
+| `files-read`, `files-write` | Every policy with a hook on the opening of files. |
 
 ```sh
 tools/run-triggers --batch wave-1 --all-rules --out results/run.tsv

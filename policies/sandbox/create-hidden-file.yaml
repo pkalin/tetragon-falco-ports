@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Create Hidden Files or Directories" (falcosecurity/rules, Apache-2.0).
+# SubString needs kernel 6.17. 64 is O_CREAT. A dentry gives the path below the root of its filesystem.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: create-hidden-file
+spec:
+  kprobes:
+    - call: security_path_mkdir
+      syscall: false
+      message: "Hidden directory created"
+      tags: ["falco-port", "maturity_sandbox", "mitre_defense_evasion", "T1564.001"]
+      args:
+        - index: 1
+          type: dentry
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: SubString
+              values: ["/."]
+          matchActions:
+            - action: Post
+    - call: security_path_rename
+      syscall: false
+      message: "File renamed to a hidden one"
+      tags: ["falco-port", "maturity_sandbox", "mitre_defense_evasion", "T1564.001"]
+      args:
+        - index: 1
+          type: dentry
+        - index: 3
+          type: dentry
+      selectors:
+        - matchArgs:
+            - index: 3
+              operator: SubString
+              values: ["/."]
+          matchActions:
+            - action: Post
+    - call: security_file_open
+      syscall: false
+      message: "Hidden file created"
+      tags: ["falco-port", "maturity_sandbox", "mitre_defense_evasion", "T1564.001"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+        - index: 0
+          type: uint32
+          resolve: f_flags
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: SubString
+              values: ["/."]
+            - args: [0]
+              operator: NotPrefix
+              values: ["/root/.cassandra/"]
+            - args: [1]
+              operator: Mask
+              values: ["2"]
+            - args: [2]
+              operator: Mask
+              values: ["64"]
+          matchActions:
+            - action: Post

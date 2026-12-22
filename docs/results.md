@@ -37,6 +37,8 @@ The agent used about 300 MiB with the 11 policies of the second run that have no
 
 Four of them have changed since: `cloud-metadata-access`, `crypto-miner`, `ssh-non-standard-port` and `outbound-connection-not-allowlisted` compared IPv4 addresses only. A program with a dual-stack socket, such as a Java server, shows `::ffff:10.0.0.1` in place of `10.0.0.1`. The first would have missed the metadata address in that form, and the others would have taken a private address for a public one.
 
+Four more were rewritten later and have not run in the new form: `read-sensitive-file`, `authorized-keys-write`, `write-below-etc` and `write-below-binary-dir`. They now look at the opening of a file and its mode, as Falco does. The last three hooked every read and write before.
+
 Not tested: triggers on the host, arm64, and other kernels.
 
 ## Programs, first version, 2026-12-22

@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Read ssh information" (falcosecurity/rules, Apache-2.0). The names of the ssh
+# programs are from Falco. Below /home the policy knows the usual file names only. The second argument is the mode
+# of the open: 1 is read, 2 is write.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: read-ssh-information
+spec:
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "SSH keys or configuration read"
+      tags: ["falco-port", "maturity_incubating", "mitre_collection", "T1005"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values: ["/root/.ssh"]
+            - args: [1]
+              operator: Mask
+              values: ["1"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "sshd", "sftp-server", "ssh-agent", "ssh", "scp", "sftp", "ssh-keygen", "ssh-keysign",
+                  "ssh-keyscan", "ssh-add"
+                ]
+          matchActions:
+            - action: Post
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values: ["/home/"]
+            - args: [0]
+              operator: Postfix
+              values:
+                [
+                  "/.ssh", "/.ssh/authorized_keys", "/.ssh/config", "/.ssh/known_hosts", "/.ssh/id_rsa",
+                  "/.ssh/id_dsa", "/.ssh/id_ecdsa", "/.ssh/id_ed25519"
+                ]
+            - args: [1]
+              operator: Mask
+              values: ["1"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "sshd", "sftp-server", "ssh-agent", "ssh", "scp", "sftp", "ssh-keygen", "ssh-keysign",
+                  "ssh-keyscan", "ssh-add"
+                ]
+          matchActions:
+            - action: Post

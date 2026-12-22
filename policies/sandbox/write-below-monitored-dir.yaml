@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Write below monitored dir" (falcosecurity/rules, Apache-2.0). The directories
+# and the names of the package managers are from Falco. Below /home the policy knows the usual file names only.
+# The second argument is the mode of the open: 1 is read, 2 is write.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: write-below-monitored-dir
+spec:
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "File below a monitored directory opened for writing"
+      tags: ["falco-port", "maturity_sandbox", "mitre_persistence", "T1543"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values:
+                [
+                  "/boot/", "/lib/", "/lib64/", "/usr/lib/", "/usr/local/lib/", "/usr/local/sbin/", "/usr/local/bin/",
+                  "/root/.ssh/"
+                ]
+            - args: [1]
+              operator: Mask
+              values: ["2"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+          matchActions:
+            - action: Post
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values: ["/home/"]
+            - args: [0]
+              operator: Postfix
+              values:
+                [
+                  "/.ssh/authorized_keys", "/.ssh/config", "/.ssh/known_hosts", "/.ssh/id_rsa", "/.ssh/id_dsa",
+                  "/.ssh/id_ecdsa", "/.ssh/id_ed25519"
+                ]
+            - args: [1]
+              operator: Mask
+              values: ["2"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
+          matchActions:
+            - action: Post

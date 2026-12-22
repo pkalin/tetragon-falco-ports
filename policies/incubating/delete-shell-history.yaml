@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Delete or rename shell history" (falcosecurity/rules, Apache-2.0). The names
+# are from Falco. 512 is O_TRUNC. A dentry gives the path below the root of its filesystem.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: delete-shell-history
+spec:
+  kprobes:
+    - call: security_path_unlink
+      syscall: false
+      message: "Shell history deleted"
+      tags: ["falco-port", "maturity_incubating", "mitre_defense_evasion", "T1070"]
+      args:
+        - index: 1
+          type: dentry
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: Postfix
+              values: ["ash_history", "zsh_history", "fish_history", "fish_read_history"]
+            - index: 1
+              operator: NotPrefix
+              values: ["/var/lib/docker"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "docker", "dockerd", "containerd-shim", "runc:[1:CHILD]", "pause", "exe", "docker-compose",
+                  "docker-entrypoi", "docker-runc-cur", "docker-current", "dockerd-current"
+                ]
+          matchActions:
+            - action: Post
+    - call: security_path_rename
+      syscall: false
+      message: "Shell history renamed"
+      tags: ["falco-port", "maturity_incubating", "mitre_defense_evasion", "T1070"]
+      args:
+        - index: 1
+          type: dentry
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: Postfix
+              values: ["ash_history", "zsh_history", "fish_history", "fish_read_history"]
+            - index: 1
+              operator: NotPrefix
+              values: ["/var/lib/docker"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "docker", "dockerd", "containerd-shim", "runc:[1:CHILD]", "pause", "exe", "docker-compose",
+                  "docker-entrypoi", "docker-runc-cur", "docker-current", "dockerd-current"
+                ]
+          matchActions:
+            - action: Post
+    - call: security_file_open
+      syscall: false
+      message: "Shell history emptied"
+      tags: ["falco-port", "maturity_incubating", "mitre_defense_evasion", "T1070"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+        - index: 0
+          type: uint32
+          resolve: f_flags
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Postfix
+              values: ["ash_history", "zsh_history", "fish_history", "fish_read_history"]
+            - args: [0]
+              operator: NotPrefix
+              values: ["/var/lib/docker"]
+            - args: [1]
+              operator: Mask
+              values: ["2"]
+            - args: [2]
+              operator: Mask
+              values: ["512"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "docker", "dockerd", "containerd-shim", "runc:[1:CHILD]", "pause", "exe", "docker-compose",
+                  "docker-entrypoi", "docker-runc-cur", "docker-current", "dockerd-current"
+                ]
+          matchActions:
+            - action: Post
