@@ -1,32 +1,24 @@
 # SPDX-License-Identifier: Apache-2.0
-# Tetragon port of the Falco rule "Linux Kernel Module Injection Detected" (falco_rules.yaml, stable, falcosecurity/rules, Apache-2.0).
-# The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
-# (see ../NOTICE). Coverage against the Falco rule: wider. Falco fires only when the caller holds CAP_SYS_MODULE; this fires on every attempt from a container, which the kernel then refuses without the capability. To match Falco, add matchCapabilities with Effective In CAP_SYS_MODULE to both selectors.
+# Tetragon port of the Falco rule "Linux Kernel Module Injection Detected" (falcosecurity/rules, Apache-2.0).
+# Every attempt, also by a caller without CAP_SYS_MODULE.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
   name: kernel-module-load
 spec:
+  podSelector: {}
   kprobes:
     - call: sys_init_module
       syscall: true
       message: "Kernel module load from a container"
       tags: ["falco-port", "maturity_stable", "mitre_persistence", "T1547.006"]
       selectors:
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          matchActions:
+        - matchActions:
             - action: Post
     - call: sys_finit_module
       syscall: true
       message: "Kernel module load from a container"
       tags: ["falco-port", "maturity_stable", "mitre_persistence", "T1547.006"]
       selectors:
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          matchActions:
+        - matchActions:
             - action: Post

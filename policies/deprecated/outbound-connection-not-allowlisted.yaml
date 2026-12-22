@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
-# Tetragon port of the Falco rule "Unexpected outbound connection destination" (archive/falco-deprecated_rules.yaml, no longer shipped, falcosecurity/rules, Apache-2.0).
-# The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
-# (see ../NOTICE). Coverage against the Falco rule: partial. TCP over IPv4 and IPv6 only (Falco also sees UDP), and no allowlist by domain name. Like the Falco rule, it is a template: fill in your own allowlist.
+# Tetragon port of the Falco rule "Unexpected outbound connection destination" (falcosecurity/rules, Apache-2.0).
+# Falco has retired the rule. A template: the allowlist holds loopback and private ranges, and web ports anywhere.
+# Put your own egress rules in it.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
   name: outbound-connection-not-allowlisted
 spec:
+  podSelector: {}
   kprobes:
     - call: tcp_connect
       syscall: false
@@ -16,15 +17,14 @@ spec:
         - index: 0
           type: sock
       selectors:
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          # The allowlist: private and loopback ranges, and web ports anywhere. Adjust to your egress rules.
-          matchArgs:
+        - matchArgs:
             - index: 0
               operator: NotDAddr
-              values: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10"]
+              values:
+                [
+                  "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "100.64.0.0/10", "::1/128",
+                  "fc00::/7", "fe80::/10"
+                ]
             - index: 0
               operator: NotDPort
               values: ["80", "443"]

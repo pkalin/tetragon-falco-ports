@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# Tetragon port of the Falco rule "Execution from /dev/shm" (falco_rules.yaml, stable, falcosecurity/rules, Apache-2.0).
-# The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
-# (see ../NOTICE). Coverage against the Falco rule: partial. Binaries run from /dev/shm match. A script handed to an interpreter does not (sh /dev/shm/x.sh): the file executed is the shell, and Falco sees the path in its arguments.
+# Tetragon port of the Falco rule "Execution from /dev/shm" (falcosecurity/rules, Apache-2.0). A program in
+# /dev/shm, or a shell that is given one.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -10,16 +9,48 @@ spec:
   kprobes:
     - call: security_bprm_check
       syscall: false
-      message: "Binary executed from /dev/shm"
+      message: "Program executed from /dev/shm"
       tags: ["falco-port", "maturity_stable", "mitre_execution", "T1059.004"]
       args:
         - index: 0
           type: linux_binprm
       selectors:
-        # Host and containers, like the Falco rule.
         - matchArgs:
             - index: 0
               operator: Prefix
               values: ["/dev/shm/"]
+          matchActions:
+            - action: Post
+    - call: proc_exec_connector
+      syscall: false
+      message: "Shell started with a script from /dev/shm"
+      tags: ["falco-port", "maturity_stable", "mitre_execution", "T1059.004"]
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["ash", "bash", "csh", "ksh", "sh", "tcsh", "zsh", "dash"]
+          matchCmdArgs:
+            - index: 0
+              operator: Prefix
+              values: ["/dev/shm"]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["ash", "bash", "csh", "ksh", "sh", "tcsh", "zsh", "dash"]
+          matchCmdArgs:
+            - index: 0
+              operator: Equal
+              values: ["-c", "-i"]
+            - index: 1
+              operator: Prefix
+              values: ["/dev/shm"]
           matchActions:
             - action: Post

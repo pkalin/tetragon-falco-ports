@@ -1,6 +1,5 @@
 #!/bin/sh
 # Open an AF_PACKET socket (needs CAP_NET_RAW, in the container default set).
-# Expected Tetragon event: process_kprobe __x64_sys_socket, policy packet-socket-in-container, family 17.
 . "$(dirname "$0")/lib.sh"
 in_pod_py '
 import socket

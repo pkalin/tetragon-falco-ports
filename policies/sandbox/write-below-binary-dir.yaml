@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
-# Tetragon port of the Falco rule "Write below binary dir" (falco-sandbox_rules.yaml, not loaded by default, falcosecurity/rules, Apache-2.0).
-# The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
-# (see ../NOTICE). Coverage against the Falco rule: partial, as write-below-etc.
+# Tetragon port of the Falco rule "Write below binary dir" (falcosecurity/rules, Apache-2.0). Containers only.
+# bin_dir and the names of the package managers are from Falco, /usr/local is added. One event per thread and file
+# a minute.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
   name: write-below-binary-dir
 spec:
+  podSelector: {}
   kprobes:
     - call: security_file_permission
       syscall: false
@@ -17,22 +18,32 @@ spec:
           type: file
         - index: 1
           type: int
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
       selectors:
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          # bin_dir from Falco, plus /usr/local.
-          matchArgs:
+        - matchArgs:
             - index: 0
               operator: Prefix
               values: ["/bin/", "/sbin/", "/usr/bin/", "/usr/sbin/", "/usr/local/bin/", "/usr/local/sbin/"]
             - index: 1
               operator: Mask
               values: ["2"]
-          matchBinaries:
-            - operator: NotPostfix
-              values: ["/dpkg", "/apt", "/apt-get", "/rpm", "/dnf", "/yum", "/apk", "/pip", "/pip3", "/update-alternatives"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat", "rhsmcertd-worke", "rhsmcertd",
+                  "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump",
+                  "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem", "npm", "pip", "pip3",
+                  "conda", "sane-utils.post", "alternatives", "chef-client", "apk", "snapd"
+                ]
           matchActions:
             - action: Post
               rateLimit: "1m"

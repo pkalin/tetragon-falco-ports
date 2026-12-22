@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Tetragon port of the Falco rule "Web Server Spawned Suspicious Child Process" (falcosecurity/rules, Apache-2.0).
-# Both lists are from Falco. Shells are in web-server-spawned-shell. Needs --parents-map-enabled.
+# A web server among the three nearest ancestors. Both lists are from Falco. Shells are in web-server-spawned-
+# shell.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -9,14 +10,74 @@ spec:
   kprobes:
     - call: proc_exec_connector
       syscall: false
-      message: "Suspicious program started by a web server"
+      message: "Suspicious program started below a web server"
       tags: ["falco-port", "maturity_sandbox", "mitre_execution", "T1059"]
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+        - index: 1
+          type: string
+          source: current_task
+          resolve: real_parent.comm
+        - index: 2
+          type: string
+          source: current_task
+          resolve: real_parent.real_parent.comm
+        - index: 3
+          type: string
+          source: current_task
+          resolve: real_parent.real_parent.real_parent.comm
       selectors:
-        - matchBinaries:
-            - operator: Postfix
-              values: ["/curl", "/wget", "/nc", "/ncat", "/netcat", "/socat", "/python", "/python3", "/perl", "/ruby", "/nmap", "/id", "/whoami", "/uname", "/base64"]
-          matchParentBinaries:
-            - operator: Postfix
-              values: ["/nginx", "/httpd", "/httpd-foreground", "/apache", "/apache2", "/lighttpd", "/php-fpm", "/php", "/php-cgi", "/php7", "/php8", "/gunicorn", "/uwsgi"]
+        - matchData:
+            - index: 0
+              operator: Equal
+              values:
+                [
+                  "curl", "wget", "nc", "ncat", "netcat", "socat", "python", "python3", "perl", "ruby", "nmap", "id",
+                  "whoami", "uname", "base64"
+                ]
+            - index: 1
+              operator: Equal
+              values:
+                [
+                  "nginx", "httpd", "httpd-foregroun", "apache", "apache2", "lighttpd", "php-fpm", "php", "php-cgi",
+                  "php7", "php8", "gunicorn", "uwsgi"
+                ]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: Equal
+              values:
+                [
+                  "curl", "wget", "nc", "ncat", "netcat", "socat", "python", "python3", "perl", "ruby", "nmap", "id",
+                  "whoami", "uname", "base64"
+                ]
+            - index: 2
+              operator: Equal
+              values:
+                [
+                  "nginx", "httpd", "httpd-foregroun", "apache", "apache2", "lighttpd", "php-fpm", "php", "php-cgi",
+                  "php7", "php8", "gunicorn", "uwsgi"
+                ]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: Equal
+              values:
+                [
+                  "curl", "wget", "nc", "ncat", "netcat", "socat", "python", "python3", "perl", "ruby", "nmap", "id",
+                  "whoami", "uname", "base64"
+                ]
+            - index: 3
+              operator: Equal
+              values:
+                [
+                  "nginx", "httpd", "httpd-foregroun", "apache", "apache2", "lighttpd", "php-fpm", "php", "php-cgi",
+                  "php7", "php8", "gunicorn", "uwsgi"
+                ]
           matchActions:
             - action: Post

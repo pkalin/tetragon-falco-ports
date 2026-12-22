@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# Tetragon port of the Falco rule "PTRACE attached to process / PTRACE anti-debug attempt" (falco_rules.yaml, stable, falcosecurity/rules, Apache-2.0).
-# The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
-# (see ../NOTICE). Coverage against the Falco rule: full for the requests; Falco's known_ptrace_procs template is empty by default.
+# Tetragon port of the Falco rules "PTRACE attached to process" and "PTRACE anti-debug attempt" (falcosecurity/rules,
+# Apache-2.0). Falco's list of known ptrace programs is empty by default, so there is none here.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:

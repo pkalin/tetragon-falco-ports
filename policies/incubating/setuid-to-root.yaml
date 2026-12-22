@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # Tetragon port of the Falco rule "Non sudo setuid" (falcosecurity/rules, Apache-2.0). A setuid-family call for
-# uid 0 by a process that is not root. The uid comes from the current task. Running a setuid-root binary is not
-# such a call; Tetragon shows it in the exec event (binary_properties.setuid).
+# uid 0 by a process that is not root and is not a program that changes user as its job. The names are from Falco.
+# Running a setuid-root binary is not such a call.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
   name: setuid-to-root
 spec:
+  podSelector: {}
   kprobes:
     - call: sys_setuid
       syscall: true
@@ -17,20 +18,32 @@ spec:
           type: int
       data:
         - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+        - index: 1
           type: int
           source: current_task
           resolve: cred.uid.val
       selectors:
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          matchArgs:
+        - matchArgs:
             - index: 0
               operator: Equal
               values: ["0"]
           matchData:
             - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "sshd", "dbus-daemon-lau", "ping", "ping6", "critical-stack-", "pmmcli", "filemng",
+                  "PassengerAgent", "bwrap", "osdetect", "nginxmng", "sw-engine-fpm", "start-stop-daem", "sudo", "su",
+                  "suexec", "critical-stack", "dzdo", "sendmail", "sendmail-msp", "postfix", "procmail", "exim4",
+                  "pickup", "showq", "mailq", "dovecot", "imap-login", "imap", "mailmng-core", "pop3-login",
+                  "dovecot-lda", "pop3", "docker", "dockerd", "containerd-shim", "runc:[1:CHILD]", "pause", "exe",
+                  "docker-compose", "docker-entrypoi", "docker-runc-cur", "docker-current", "dockerd-current",
+                  "nxexec", "nxnode.bin", "nxserver.bin", "nxclient.bin"
+                ]
+            - index: 1
               operator: NotEqual
               values: ["0"]
           matchActions:
@@ -46,20 +59,32 @@ spec:
           type: int
       data:
         - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+        - index: 1
           type: int
           source: current_task
           resolve: cred.uid.val
       selectors:
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          matchArgs:
+        - matchArgs:
             - index: 1
               operator: Equal
               values: ["0"]
           matchData:
             - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "sshd", "dbus-daemon-lau", "ping", "ping6", "critical-stack-", "pmmcli", "filemng",
+                  "PassengerAgent", "bwrap", "osdetect", "nginxmng", "sw-engine-fpm", "start-stop-daem", "sudo", "su",
+                  "suexec", "critical-stack", "dzdo", "sendmail", "sendmail-msp", "postfix", "procmail", "exim4",
+                  "pickup", "showq", "mailq", "dovecot", "imap-login", "imap", "mailmng-core", "pop3-login",
+                  "dovecot-lda", "pop3", "docker", "dockerd", "containerd-shim", "runc:[1:CHILD]", "pause", "exe",
+                  "docker-compose", "docker-entrypoi", "docker-runc-cur", "docker-current", "dockerd-current",
+                  "nxexec", "nxnode.bin", "nxserver.bin", "nxclient.bin"
+                ]
+            - index: 1
               operator: NotEqual
               values: ["0"]
           matchActions:
@@ -75,20 +100,32 @@ spec:
           type: int
       data:
         - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+        - index: 1
           type: int
           source: current_task
           resolve: cred.uid.val
       selectors:
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          matchArgs:
+        - matchArgs:
             - index: 1
               operator: Equal
               values: ["0"]
           matchData:
             - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "sshd", "dbus-daemon-lau", "ping", "ping6", "critical-stack-", "pmmcli", "filemng",
+                  "PassengerAgent", "bwrap", "osdetect", "nginxmng", "sw-engine-fpm", "start-stop-daem", "sudo", "su",
+                  "suexec", "critical-stack", "dzdo", "sendmail", "sendmail-msp", "postfix", "procmail", "exim4",
+                  "pickup", "showq", "mailq", "dovecot", "imap-login", "imap", "mailmng-core", "pop3-login",
+                  "dovecot-lda", "pop3", "docker", "dockerd", "containerd-shim", "runc:[1:CHILD]", "pause", "exe",
+                  "docker-compose", "docker-entrypoi", "docker-runc-cur", "docker-current", "dockerd-current",
+                  "nxexec", "nxnode.bin", "nxserver.bin", "nxclient.bin"
+                ]
+            - index: 1
               operator: NotEqual
               values: ["0"]
           matchActions:

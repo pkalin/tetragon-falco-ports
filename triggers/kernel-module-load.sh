@@ -1,6 +1,5 @@
 #!/bin/sh
 # Call finit_module from an unprivileged container (the kernel refuses it: no CAP_SYS_MODULE).
-# Expected Tetragon event: process_kprobe __x64_sys_finit_module, policy kernel-module-load.
 . "$(dirname "$0")/lib.sh"
 in_pod_py '
 import ctypes, os

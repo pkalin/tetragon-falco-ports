@@ -1,26 +1,23 @@
 # SPDX-License-Identifier: Apache-2.0
 # Tetragon port of the Falco rules "Contact cloud metadata service from container" and "Contact EC2 Instance
-# Metadata Service From Container" (falcosecurity/rules, Apache-2.0).
+# Metadata Service From Container" (falcosecurity/rules, Apache-2.0). Hooks connect() for every protocol.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
   name: cloud-metadata-access
 spec:
+  podSelector: {}
   kprobes:
-    - call: tcp_connect
+    - call: security_socket_connect
       syscall: false
       message: "Connection from a container to the cloud metadata service"
       tags: ["falco-port", "maturity_incubating", "mitre_discovery", "T1565"]
       args:
-        - index: 0
-          type: sock
+        - index: 1
+          type: sockaddr
       selectors:
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          matchArgs:
-            - index: 0
+        - matchArgs:
+            - index: 1
               operator: DAddr
               values: ["169.254.169.254/32"]
           matchActions:

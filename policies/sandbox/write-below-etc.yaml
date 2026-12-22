@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
-# Tetragon port of the Falco rule "Write below etc" (falco-sandbox_rules.yaml, not loaded by default, falcosecurity/rules, Apache-2.0).
-# The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
-# (see ../NOTICE). Coverage against the Falco rule: partial. A write() to a file below /etc from a container; an open for writing that writes nothing (touch) is not seen. Package managers are excluded as in Falco.
+# Tetragon port of the Falco rule "Write below etc" (falcosecurity/rules, Apache-2.0). Containers only, to keep
+# the hook cheap to read. The names of trusted programs and the safe directories are from Falco. One event per
+# thread and file a minute, because a program may call write() many times.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
   name: write-below-etc
 spec:
+  podSelector: {}
   kprobes:
     - call: security_file_permission
       syscall: false
@@ -17,23 +18,69 @@ spec:
           type: file
         - index: 1
           type: int
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+        - index: 1
+          type: string
+          source: current_task
+          resolve: real_parent.comm
       selectors:
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          matchArgs:
+        - matchArgs:
             - index: 0
               operator: Prefix
               values: ["/etc/"]
-            # MAY_WRITE
+            - index: 0
+              operator: NotPrefix
+              values:
+                [
+                  "/etc/cassandra", "/etc/ssl/certs/java", "/etc/logstash", "/etc/nginx/conf.d",
+                  "/etc/container_environment", "/etc/hrmconfig", "/etc/fluent/configs.d", "/etc/alertmanager"
+                ]
             - index: 1
               operator: Mask
               values: ["2"]
-          matchBinaries:
-            - operator: NotPostfix
-              values: ["/dpkg", "/apt", "/apt-get", "/rpm", "/dnf", "/yum", "/apk", "/pip", "/pip3", "/update-alternatives"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "shadowconfig", "grpck", "pwunconv", "grpconv", "pwck", "groupmod", "vipw", "pwconv", "useradd",
+                  "newusers", "cppw", "chpasswd", "usermod", "groupadd", "groupdel", "grpunconv", "chgpasswd",
+                  "userdel", "chage", "chsh", "gpasswd", "chfn", "expiry", "passwd", "vigr", "cpgr", "adduser",
+                  "addgroup", "deluser", "delgroup", "lastlog", "newgrp", "sg", "groupmems", "unix_chkpwd",
+                  "setup-backend", "dragent", "sdchecks", "dnf", "dnf-automatic", "rpm", "rpmkey", "yum",
+                  "75-system-updat", "rhsmcertd-worke", "rhsmcertd", "subscription-ma", "repoquery", "rpmkeys",
+                  "rpmq", "yum-cron", "yum-config-mana", "yum-debug-dump", "abrt-action-sav", "rpmdb_stat",
+                  "microdnf", "rhn_check", "yumdb", "dpkg", "dpkg-preconfigu", "dpkg-reconfigur", "dpkg-divert",
+                  "apt", "apt-get", "aptitude", "frontend", "preinst", "add-apt-reposit", "apt-auto-remova",
+                  "apt-key", "apt-listchanges", "unattended-upgr", "apt-add-reposit", "apt-cache", "apt.systemd.dai",
+                  "update-alternat", "gem", "npm", "pip", "pip3", "conda", "sane-utils.post", "alternatives",
+                  "chef-client", "apk", "snapd", "ca-certificates", "dhclient", "dhclient-script", "11-dhclient",
+                  "blkid", "rename_device", "update_engine", "sgdisk", "add-shell", "remove-shell", "update_conf",
+                  "parse_mc", "makemap_hash", "newaliases", "update_mk", "update_tlsm4", "update_db", "update_mc",
+                  "ssmtp.postinst", "mailq", "postalias", "postfix.config.", "postfix.config", "postfix-script",
+                  "postconf", "10_etc_sudoers.", "10_passwd_group", "ldconfig.real", "ldconfig", "confd", "gpg",
+                  "insserv", "apparmor_parser", "update-mime", "tzdata.config", "tzdata.postinst", "systemd",
+                  "systemd-machine", "systemd-sysuser", "debconf-show", "rollerd", "bind9.postinst", "sv",
+                  "gen_resolvconf.", "update-ca-certi", "certbot", "runsv", "qualys-cloud-ag", "locales.postins",
+                  "adclient", "certutil", "crlutil", "pam-auth-update", "parallels_insta", "openshift-launc",
+                  "update-rc.d", "puppet", "falcoctl", "nxexec", "nxnode.bin", "nxserver.bin", "nxclient.bin"
+                ]
+            - index: 1
+              operator: NotEqual
+              values:
+                [
+                  "setup-backend", "dragent", "sdchecks", "update_conf", "parse_mc", "makemap_hash", "newaliases",
+                  "update_mk", "update_tlsm4", "update_db", "update_mc", "ssmtp.postinst", "mailq", "postalias",
+                  "postfix.config.", "postfix.config", "postfix-script", "postconf", "hddtemp.postins",
+                  "10_etc_sudoers.", "10_passwd_group", "locales.postins", "dpkg", "dpkg-preconfigu",
+                  "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude", "frontend", "preinst",
+                  "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges", "unattended-upgr",
+                  "apt-add-reposit", "apt-cache", "apt.systemd.dai", "dhclient", "dhclient-script", "11-dhclient"
+                ]
           matchActions:
-            # One event per process and file a minute: a write loop would otherwise post one per write().
             - action: Post
               rateLimit: "1m"

@@ -6,18 +6,21 @@ kind: TracingPolicy
 metadata:
   name: remote-file-copy-in-container
 spec:
+  podSelector: {}
   kprobes:
     - call: proc_exec_connector
       syscall: false
       message: "Remote file copy tool started in a container"
       tags: ["falco-port", "maturity_incubating", "mitre_exfiltration", "T1020"]
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
       selectors:
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          matchBinaries:
-            - operator: Postfix
-              values: ["/rsync", "/scp", "/sftp", "/dcp"]
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["rsync", "scp", "sftp", "dcp"]
           matchActions:
             - action: Post

@@ -7,67 +7,58 @@ kind: TracingPolicy
 metadata:
   name: download-tool-in-container
 spec:
+  podSelector: {}
   kprobes:
     - call: proc_exec_connector
       syscall: false
       message: "Download tool started in a container"
       tags: ["falco-port", "maturity_incubating", "mitre_command_and_control", "TA0011"]
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
       selectors:
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          matchBinaries:
-            - operator: Postfix
-              values: ["/wget"]
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["wget"]
           matchActions:
             - action: Post
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          matchBinaries:
-            - operator: Postfix
-              values: ["/curl"]
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["curl"]
           matchCmdArgs:
             - index: 0
               operator: Equal
               values: ["-o", "--output", "-O", "--remote-name"]
           matchActions:
             - action: Post
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          matchBinaries:
-            - operator: Postfix
-              values: ["/curl"]
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["curl"]
           matchCmdArgs:
             - index: 1
               operator: Equal
               values: ["-o", "--output", "-O", "--remote-name"]
           matchActions:
             - action: Post
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          matchBinaries:
-            - operator: Postfix
-              values: ["/curl"]
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["curl"]
           matchCmdArgs:
             - index: 2
               operator: Equal
               values: ["-o", "--output", "-O", "--remote-name"]
           matchActions:
             - action: Post
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          matchBinaries:
-            - operator: Postfix
-              values: ["/curl"]
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["curl"]
           matchCmdArgs:
             - index: 3
               operator: Equal

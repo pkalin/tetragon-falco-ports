@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# Tetragon port of the Falco rule "DB program spawned process" (falcosecurity/rules, Apache-2.0). Database names
-# are from Falco. Needs --parents-map-enabled.
+# Tetragon port of the Falco rule "DB program spawned process" (falcosecurity/rules, Apache-2.0). The names are
+# from Falco.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -11,12 +11,22 @@ spec:
       syscall: false
       message: "Program started by a database server"
       tags: ["falco-port", "maturity_incubating", "mitre_execution", "T1190"]
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+        - index: 1
+          type: string
+          source: current_task
+          resolve: real_parent.comm
       selectors:
-        - matchBinaries:
-            - operator: NotPostfix
-              values: ["/mysqld", "/postgres", "/sqlplus"]
-          matchParentBinaries:
-            - operator: Postfix
-              values: ["/mysqld", "/postgres", "/sqlplus"]
+        - matchData:
+            - index: 0
+              operator: NotEqual
+              values: ["mysqld", "postgres", "sqlplus"]
+            - index: 1
+              operator: Equal
+              values: ["mysqld", "postgres", "sqlplus"]
           matchActions:
             - action: Post

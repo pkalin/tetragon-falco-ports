@@ -4,11 +4,11 @@
 
 Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 41 of the 95 rules are ported so far.
 
-Of the 37 ports, 16 use the same condition, 20 are partial and 1 fires on more. [docs/coverage.md](docs/coverage.md) has the reason for each. The policies of the batches `exec-1` and `exec-2` in `ports.yaml` have not run on a cluster yet; the other 24 have.
+Of the 37 ports, 18 use the same condition, 6 report more and 13 miss something. [docs/coverage.md](docs/coverage.md) has the reason for each, and the differences that hold for all of them. The policies were rewritten to compare process names, as Falco does, and the new versions have not run on a cluster yet.
 
 ## Use
 
-You need Tetragon 1.8 with `--parents-map-enabled` (several policies select on the parent process):
+You need Kubernetes and Tetragon 1.8. `npm-install-network-tool` also needs `--parents-map-enabled`:
 
 ```sh
 helm install tetragon cilium/tetragon -n kube-system --set-string tetragon.extraArgs.parents-map-enabled=true

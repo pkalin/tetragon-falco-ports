@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Tetragon port of the Falco rule "Set Setuid or Setgid bit" (falcosecurity/rules, Apache-2.0). One LSM hook
-# covers chmod, fchmod and fchmodat, and fchmodat2, which Falco does not list.
+# covers chmod, fchmod and fchmodat, and fchmodat2, which Falco does not list. The names of trusted programs are
+# from Falco. 2048 is S_ISUID and 1024 is S_ISGID.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -16,11 +17,19 @@ spec:
           type: path
         - index: 1
           type: int
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
       selectors:
-        # S_ISUID 04000 or S_ISGID 02000.
         - matchArgs:
             - index: 1
               operator: Mask
               values: ["2048", "1024"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values: ["hyperkube", "kubelet", "k3s-agent"]
           matchActions:
             - action: Post

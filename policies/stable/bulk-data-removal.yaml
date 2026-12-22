@@ -11,9 +11,15 @@ spec:
       syscall: false
       message: "Program that wipes or formats a disk started"
       tags: ["falco-port", "maturity_stable", "mitre_impact", "T1485"]
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
       selectors:
-        - matchBinaries:
-            - operator: Postfix
-              values: ["/shred", "/mkfs", "/mke2fs"]
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["shred", "mkfs", "mke2fs"]
           matchActions:
             - action: Post

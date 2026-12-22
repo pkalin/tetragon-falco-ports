@@ -1,30 +1,37 @@
 # SPDX-License-Identifier: Apache-2.0
-# Tetragon port of the Falco rules "Known Cryptominer Process Executed" and "Detect outbound connections to common miner pool ports" (falco-sandbox_rules.yaml, not loaded by default, falcosecurity/rules, Apache-2.0).
-# The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
-# (see ../NOTICE). Coverage against the Falco rules: partial. Falco has longer lists of miner names and ports, and ties a port to a list of pool domains or addresses; this matches a few names, and a few ports whatever the destination.
+# Tetragon port of the Falco rules "Known Cryptominer Process Executed" and "Detect outbound connections to common
+# miner pool ports" (falcosecurity/rules, Apache-2.0). The names of the miners are from Falco. Of its ports, only
+# the ones that other services seldom use.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
   name: crypto-miner
 spec:
   kprobes:
-    - call: security_bprm_check
+    - call: proc_exec_connector
       syscall: false
-      message: "Known crypto miner binary executed"
+      message: "Known crypto miner started"
       tags: ["falco-port", "maturity_sandbox", "mitre_impact", "T1496"]
-      args:
+      data:
         - index: 0
-          type: linux_binprm
+          type: string
+          source: current_task
+          resolve: comm
       selectors:
-        - matchArgs:
+        - matchData:
             - index: 0
-              operator: Postfix
-              values: ["/xmrig", "/xmr-stak", "/minerd", "/cpuminer", "/ethminer", "/t-rex", "/nbminer", "/lolminer"]
+              operator: Equal
+              values:
+                [
+                  "xmrig", "xmr-stak", "minerd", "minergate", "cpuminer", "ccminer", "ethminer", "cgminer",
+                  "bfgminer", "sgminer", "claymore", "nbminer", "t-rex", "gminer", "lolminer", "phoenixminer",
+                  "teamredminer", "nanominer", "bminer", "wildrig", "srbminer"
+                ]
           matchActions:
             - action: Post
     - call: tcp_connect
       syscall: false
-      message: "Connection to a common Stratum mining port"
+      message: "Connection to a public address on a common mining port"
       tags: ["falco-port", "maturity_sandbox", "mitre_impact", "T1496"]
       args:
         - index: 0
@@ -33,6 +40,13 @@ spec:
         - matchArgs:
             - index: 0
               operator: DPort
-              values: ["3333", "5555", "7777", "9999", "14444", "45700"]
+              values:
+                [
+                  "3333", "3334", "3335", "3336", "3357", "5555", "5556", "5588", "5730", "7777", "7778", "9332",
+                  "9999", "14433", "14444", "45560", "45700"
+                ]
+            - index: 0
+              operator: NotDAddr
+              values: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8"]
           matchActions:
             - action: Post

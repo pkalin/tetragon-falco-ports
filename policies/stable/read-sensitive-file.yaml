@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# Tetragon port of the Falco rule "Read sensitive file untrusted" (falco_rules.yaml, stable, falcosecurity/rules, Apache-2.0).
-# The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
-# (see ../NOTICE). Coverage against the Falco rule: partial. Pods only (Falco also watches the host, with a long list of trusted host programs); any open counts, not only opens for reading.
+# Tetragon port of the Falco rule "Read sensitive file untrusted" (falcosecurity/rules, Apache-2.0). The files,
+# the directories and the names of trusted programs are from Falco.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -10,29 +9,84 @@ spec:
   kprobes:
     - call: security_file_open
       syscall: false
-      message: "Sensitive file opened in a container"
+      message: "Sensitive file opened by a program that is not trusted"
       tags: ["falco-port", "maturity_stable", "mitre_credential_access", "T1555"]
       args:
         - index: 0
           type: file
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
       selectors:
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          # sensitive_file_names and the directories of sensitive_files, from Falco.
-          matchArgs:
+        - matchArgs:
+            - index: 0
+              operator: Equal
+              values: ["/etc/shadow", "/etc/sudoers", "/etc/pam.conf", "/etc/security/pwquality.conf"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "login", "systemd", "(systemd)", "systemd-logind", "su", "nologin", "faillog", "lastlog", "newgrp",
+                  "sg", "shadowconfig", "grpck", "pwunconv", "grpconv", "pwck", "groupmod", "vipw", "pwconv",
+                  "useradd", "newusers", "cppw", "chpasswd", "usermod", "groupadd", "groupdel", "grpunconv",
+                  "chgpasswd", "userdel", "chage", "chsh", "gpasswd", "chfn", "expiry", "passwd", "vigr", "cpgr",
+                  "adduser", "addgroup", "deluser", "delgroup", "groupmems", "unix_chkpwd", "sudo", "suexec",
+                  "critical-stack", "dzdo", "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat",
+                  "rhsmcertd-worke", "rhsmcertd", "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron",
+                  "yum-config-mana", "yum-debug-dump", "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check",
+                  "yumdb", "dpkg", "dpkg-preconfigu", "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude",
+                  "frontend", "preinst", "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges",
+                  "unattended-upgr", "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem",
+                  "npm", "pip", "pip3", "conda", "uv", "sane-utils.post", "alternatives", "chef-client", "apk",
+                  "snapd", "anacron", "cron", "crond", "crontab", "iptables", "ps", "lsb_release", "check-new-relea",
+                  "dumpe2fs", "accounts-daemon", "sshd", "vsftpd", "mysql_install_d", "psql", "screen",
+                  "debconf-show", "sa-update", "pam-auth-update", "pam-config", "polkit-agent-he", "lsattr", "file",
+                  "sosreport", "scxcimservera", "adclient", "rtvscand", "cockpit-session", "userhelper",
+                  "ossec-syscheckd", "sshd-session", "rkhunter", "ash", "bash", "csh", "ksh", "sh", "tcsh", "zsh",
+                  "dash", "aide", "aide.wrapper", "update-aide.con", "logcheck", "syslog-summary", "osqueryd",
+                  "openvpn", "update_conf", "parse_mc", "makemap_hash", "newaliases", "update_mk", "update_tlsm4",
+                  "update_db", "update_mc", "ssmtp.postinst", "mailq", "postalias", "postfix.config.",
+                  "postfix.config", "postfix-script", "postconf", "nxexec", "nxnode.bin", "nxserver.bin",
+                  "nxclient.bin", "10_etc_sudoers.", "10_passwd_group", "in.proftpd", "mandb", "salt-call",
+                  "salt-minion", "pg_dumpall", "pg_ctl", "pg_lsclusters", "pg_ctlcluster", "google_oslogin_"
+                ]
+          matchActions:
+            - action: Post
+        - matchArgs:
             - index: 0
               operator: Prefix
+              values: ["/etc/sudoers.d/", "/etc/pam.d/"]
+          matchData:
+            - index: 0
+              operator: NotEqual
               values:
-                - /etc/shadow
-                - /etc/sudoers
-                - /etc/pam.conf
-                - /etc/security/pwquality.conf
-                - /etc/pam.d/
-          # Falco's untrusted list, cut to what runs inside containers: package managers and user management.
-          matchBinaries:
-            - operator: NotPostfix
-              values: ["/dpkg", "/apt", "/apt-get", "/rpm", "/dnf", "/yum", "/apk", "/useradd", "/usermod", "/groupadd", "/passwd", "/chpasswd"]
+                [
+                  "login", "systemd", "(systemd)", "systemd-logind", "su", "nologin", "faillog", "lastlog", "newgrp",
+                  "sg", "shadowconfig", "grpck", "pwunconv", "grpconv", "pwck", "groupmod", "vipw", "pwconv",
+                  "useradd", "newusers", "cppw", "chpasswd", "usermod", "groupadd", "groupdel", "grpunconv",
+                  "chgpasswd", "userdel", "chage", "chsh", "gpasswd", "chfn", "expiry", "passwd", "vigr", "cpgr",
+                  "adduser", "addgroup", "deluser", "delgroup", "groupmems", "unix_chkpwd", "sudo", "suexec",
+                  "critical-stack", "dzdo", "dnf", "dnf-automatic", "rpm", "rpmkey", "yum", "75-system-updat",
+                  "rhsmcertd-worke", "rhsmcertd", "subscription-ma", "repoquery", "rpmkeys", "rpmq", "yum-cron",
+                  "yum-config-mana", "yum-debug-dump", "abrt-action-sav", "rpmdb_stat", "microdnf", "rhn_check",
+                  "yumdb", "dpkg", "dpkg-preconfigu", "dpkg-reconfigur", "dpkg-divert", "apt", "apt-get", "aptitude",
+                  "frontend", "preinst", "add-apt-reposit", "apt-auto-remova", "apt-key", "apt-listchanges",
+                  "unattended-upgr", "apt-add-reposit", "apt-cache", "apt.systemd.dai", "update-alternat", "gem",
+                  "npm", "pip", "pip3", "conda", "uv", "sane-utils.post", "alternatives", "chef-client", "apk",
+                  "snapd", "anacron", "cron", "crond", "crontab", "iptables", "ps", "lsb_release", "check-new-relea",
+                  "dumpe2fs", "accounts-daemon", "sshd", "vsftpd", "mysql_install_d", "psql", "screen",
+                  "debconf-show", "sa-update", "pam-auth-update", "pam-config", "polkit-agent-he", "lsattr", "file",
+                  "sosreport", "scxcimservera", "adclient", "rtvscand", "cockpit-session", "userhelper",
+                  "ossec-syscheckd", "sshd-session", "rkhunter", "ash", "bash", "csh", "ksh", "sh", "tcsh", "zsh",
+                  "dash", "aide", "aide.wrapper", "update-aide.con", "logcheck", "syslog-summary", "osqueryd",
+                  "openvpn", "update_conf", "parse_mc", "makemap_hash", "newaliases", "update_mk", "update_tlsm4",
+                  "update_db", "update_mc", "ssmtp.postinst", "mailq", "postalias", "postfix.config.",
+                  "postfix.config", "postfix-script", "postconf", "nxexec", "nxnode.bin", "nxserver.bin",
+                  "nxclient.bin", "10_etc_sudoers.", "10_passwd_group", "in.proftpd", "mandb", "salt-call",
+                  "salt-minion", "pg_dumpall", "pg_ctl", "pg_lsclusters", "pg_ctlcluster", "google_oslogin_"
+                ]
           matchActions:
             - action: Post

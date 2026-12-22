@@ -44,6 +44,20 @@ def load(path):
     return yaml.load(path.read_text(), UniqueKeys)
 
 
+SHARED = """\
+- `full`: the same condition as the Falco rule, apart from the differences below.
+- `wider`: reports everything the Falco rule does, and more.
+- `partial`: misses something the Falco rule reports. It may also report more.
+
+## Differences that hold for every policy
+
+- **Failed calls.** A policy sees most calls when they start, so it also reports attempts that fail. Several Falco rules ask for success.
+- **Containers.** Falco asks for a container id. The policies select pods with `podSelector`, so containers outside Kubernetes are not covered, and Tetragon needs its runtime hook to see the first moments of a new container.
+- **Process names.** Both compare the name the kernel keeps for a process, at most 15 characters. Falco keeps the names of ancestors from when they started. A policy reads them live, so it misses an ancestor that has exited or renamed itself.
+- **Exceptions.** Falco's lists of trusted programs are included where the table does not say otherwise. Its exceptions by image, command line or package vendor are not.
+- **Host and user namespaces.** User ids are those of the host, for both.""".splitlines()
+
+
 def category(port):
     """The folder of a policy: the ruleset its Falco rule comes from, the most mature one if there are several."""
     return next((c for c, file in CATEGORIES.items() if file in port["falco"].values()), "extra")
@@ -52,7 +66,7 @@ def category(port):
 def table(ports):
     locked = [r["file"] for r in json.loads(LOCK.read_text())["rules"].values()]
     ported = [f for p in ports.values() for f in p["falco"].values()]
-    out = ["# Coverage", "", "Generated from ports.yaml by `tools/check --write`. The categories are Falco's rulesets.", "",
+    out = ["# Coverage", "", "Generated from ports.yaml by `tools/check --write`. The categories are Falco's rulesets.", "", *SHARED, "",
            "| Category | Falco rules | Ported |", "| --- | --- | --- |"]
     for c, file in CATEGORIES.items():
         if c != "deprecated":

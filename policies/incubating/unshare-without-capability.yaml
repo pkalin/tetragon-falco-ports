@@ -6,6 +6,7 @@ kind: TracingPolicy
 metadata:
   name: unshare-without-capability
 spec:
+  podSelector: {}
   kprobes:
     - call: sys_unshare
       syscall: true
@@ -15,11 +16,7 @@ spec:
         - index: 0
           type: int
       selectors:
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          matchCapabilities:
+        - matchCapabilities:
             - type: Permitted
               operator: NotIn
               values: ["CAP_SYS_ADMIN"]

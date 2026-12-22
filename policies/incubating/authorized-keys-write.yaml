@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Tetragon port of the Falco rule "Adding ssh keys to authorized_keys" (falcosecurity/rules, Apache-2.0). The
-# excluded programs are from Falco.
+# names of the ssh programs are from Falco.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -16,17 +16,26 @@ spec:
           type: file
         - index: 1
           type: int
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
       selectors:
         - matchArgs:
             - index: 0
               operator: Postfix
               values: ["/.ssh/authorized_keys"]
-            # MAY_WRITE
             - index: 1
               operator: Mask
               values: ["2"]
-          matchBinaries:
-            - operator: NotPostfix
-              values: ["/sshd", "/sftp-server", "/ssh-agent", "/ssh", "/scp", "/sftp", "/ssh-keygen", "/ssh-keysign", "/ssh-keyscan", "/ssh-add"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "sshd", "sftp-server", "ssh-agent", "ssh", "scp", "sftp", "ssh-keygen", "ssh-keysign",
+                  "ssh-keyscan", "ssh-add"
+                ]
           matchActions:
             - action: Post

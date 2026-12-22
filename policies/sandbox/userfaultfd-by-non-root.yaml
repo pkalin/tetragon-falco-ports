@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Tetragon port of the Falco rule "Unprivileged Delegation of Page Faults Handling to a Userspace Process"
-# (falcosecurity/rules, Apache-2.0). The uid comes from the current task, since the call has no argument that
-# carries it.
+# (falcosecurity/rules, Apache-2.0). The effective uid comes from the current task, since the call has no argument
+# that carries it.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -16,7 +16,7 @@ spec:
         - index: 0
           type: int
           source: current_task
-          resolve: cred.uid.val
+          resolve: cred.euid.val
       selectors:
         - matchData:
             - index: 0

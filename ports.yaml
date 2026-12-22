@@ -1,5 +1,6 @@
 # One entry per policy: the Falco rules it ports, how close it comes, and what to expect from the trigger.
-# coverage: full (same condition), partial (narrower or different), wider (fires on more), none (not a port).
+# coverage, apart from the differences docs/coverage.md names for all policies: full (same condition), wider (reports
+# all of it and more), partial (misses something), none (not a port).
 # batch: policies that are loaded and tested together. files holds every hook on file access, which costs the most.
 # fires: Falco rules of the default ruleset that the trigger sets off.
 # fires_all: the same with all three rulesets loaded, where that is not every rule named under falco.
@@ -13,20 +14,20 @@ terminal-shell-in-container:
 read-sensitive-file:
   batch: files
   falco: {Read sensitive file untrusted: rules/falco_rules.yaml}
-  coverage: partial
-  why: Containers only, any open and not only for reading, and a shorter list of trusted programs.
+  coverage: wider
+  why: Also reports an open for writing, and an open of the directories below /etc/sudoers.d and /etc/pam.d. Has the names of trusted programs, but not the exceptions that look at the command line or the parent.
   fires: [Read sensitive file untrusted]
 drop-and-execute:
   batch: spike
   falco: {Drop and execute new binary in container: rules/falco_rules.yaml}
   coverage: partial
-  why: Falco knows the binary is not part of the image (overlay upper layer). This matches the usual writable directories by path.
+  why: Falco knows the binary was written after the container started (overlay upper layer). This matches the usual writable directories by path.
   fires: [Drop and execute new binary in container]
 execution-from-dev-shm:
   batch: spike
   falco: {Execution from /dev/shm: rules/falco_rules.yaml}
   coverage: partial
-  why: Misses a script handed to an interpreter (sh /dev/shm/x.sh), which Falco finds in the arguments.
+  why: Misses a relative path given to a shell that runs in /dev/shm. Also reports the images that Falco leaves out.
   fires: [Execution from /dev/shm]
 fileless-execution-memfd:
   batch: spike
@@ -38,13 +39,13 @@ ptrace-attach:
   batch: spike
   falco: {PTRACE attached to process: rules/falco_rules.yaml, PTRACE anti-debug attempt: rules/falco_rules.yaml}
   coverage: full
-  why: The same ptrace requests.
+  why: The same condition.
   fires: [PTRACE attached to process, PTRACE anti-debug attempt]
 kernel-module-load:
   batch: spike
   falco: {Linux Kernel Module Injection Detected: rules/falco_rules.yaml}
   coverage: wider
-  why: Reports every attempt. Falco reports only callers that hold CAP_SYS_MODULE, which the trigger pod does not.
+  why: Also reports a caller without CAP_SYS_MODULE, such as the trigger pod, which Falco leaves out.
   fires: []
   fires_all: []
 packet-socket-in-container:
@@ -57,32 +58,32 @@ write-below-etc:
   batch: files
   falco: {Write below etc: rules/falco-sandbox_rules.yaml}
   coverage: partial
-  why: Containers only. Sees write(), not an open for writing that writes nothing. Shorter list of trusted programs.
+  why: Containers only. Sees write(), not an open for writing that writes nothing. Has the names of trusted programs and the safe directories, but not the exceptions for single programs and files.
   fires: []
 write-below-binary-dir:
   batch: files
   falco: {Write below binary dir: rules/falco-sandbox_rules.yaml}
   coverage: partial
-  why: As write-below-etc. Also covers /usr/local, which Falco's list leaves out.
+  why: Containers only. Sees write(), not an open for writing that writes nothing. Also covers subdirectories and /usr/local, which Falco leaves out.
   fires: []
 outbound-connection-not-allowlisted:
   batch: spike
   falco: {Unexpected outbound connection destination: archive/falco-deprecated_rules.yaml}
   coverage: partial
-  why: TCP only, and no allowlist by domain name. A template to fill in, like the Falco rule, which Falco has since retired.
+  why: Containers and TCP only, web ports allowed everywhere, and no allowlist by domain name. A template to fill in, like the Falco rule, which Falco has since retired.
   fires: []
   fires_all: []
 setuid-to-root:
   batch: spike
   falco: {Non sudo setuid: rules/falco-incubating_rules.yaml}
   coverage: partial
-  why: Containers only, and only calls asking for uid 0. Falco reports a setuid to any other user by a non-root process.
+  why: Containers only, and only calls that ask for uid 0. Falco reports setuid to any other user. Also hooks setreuid and setresuid, which Falco does not.
   fires: []
 crypto-miner:
   batch: spike
   falco: {Known Cryptominer Process Executed: rules/falco-sandbox_rules.yaml, Detect outbound connections to common miner pool ports: rules/falco-sandbox_rules.yaml}
   coverage: partial
-  why: Fewer names and ports than Falco, and it does not check that the destination is a known pool.
+  why: The same miners. The network half matches 17 of 29 ports, TCP only, and any public address, where Falco asks for the domain of a known pool.
   fires: [Drop and execute new binary in container]
   fires_all: [Known Cryptominer Process Executed, Drop and execute new binary in container]
 serviceaccount-token-read:
@@ -94,21 +95,21 @@ serviceaccount-token-read:
 cloud-metadata-access:
   batch: wave-1
   falco: {Contact cloud metadata service from container: rules/falco-incubating_rules.yaml, Contact EC2 Instance Metadata Service From Container: rules/falco-incubating_rules.yaml}
-  coverage: partial
-  why: TCP only. Falco also sees a UDP connect.
+  coverage: full
+  why: The same condition for connect(). Neither agent reports a UDP sendto without connect.
   fires: []
 web-server-spawned-shell:
   batch: wave-1
   falco: {Web Server Spawned Shell: rules/falco-sandbox_rules.yaml}
-  coverage: partial
-  why: Looks at the parent only. Falco goes up three generations and leaves out health checks by their command line.
+  coverage: wider
+  why: Also reports health checks and sh -c /usr/bin/..., which Falco leaves out by their command line.
   fires: [Drop and execute new binary in container]
   fires_all: [Web Server Spawned Shell, Drop and execute new binary in container]
 authorized-keys-write:
   batch: files
   falco: {Adding ssh keys to authorized_keys: rules/falco-incubating_rules.yaml}
   coverage: partial
-  why: Sees write(), not an open for writing that writes nothing. Matches authorized_keys in any .ssh directory.
+  why: Sees write(), not the open, so it misses an open for writing that writes nothing, and a file the shell opens for an ssh program. Matches authorized_keys in any .ssh directory.
   fires: []
 unshare-without-capability:
   batch: wave-1
@@ -120,7 +121,7 @@ setuid-bit-set:
   batch: wave-1
   falco: {Set Setuid or Setgid bit: rules/falco-incubating_rules.yaml}
   coverage: full
-  why: The same condition, and fchmodat2 as well.
+  why: The same condition, and fchmodat2 as well. Without the exception for docker save.
   fires: []
 symlink-to-sensitive-file:
   batch: wave-1
@@ -156,7 +157,7 @@ run-shell-untrusted:
   batch: exec-1
   falco: {Run shell untrusted: rules/falco_rules.yaml}
   coverage: partial
-  why: Looks at the parent only, and has none of the exceptions for known command lines. Falco goes up every generation.
+  why: Looks at four ancestors, Falco at all. Misses the Java servers, which Falco knows by command line, and has none of the exceptions by command line.
   fires: [Run shell untrusted, Drop and execute new binary in container]
 db-program-spawned-process:
   batch: exec-1
@@ -167,8 +168,8 @@ db-program-spawned-process:
 web-server-suspicious-child:
   batch: exec-1
   falco: {Web Server Spawned Suspicious Child Process: rules/falco-sandbox_rules.yaml}
-  coverage: partial
-  why: Looks at the parent only. Falco goes up three generations and leaves out health checks by their command line.
+  coverage: wider
+  why: Also reports command lines with healthcheck or status, which Falco leaves out.
   fires: [Drop and execute new binary in container]
 bulk-data-removal:
   batch: exec-1
@@ -179,16 +180,16 @@ bulk-data-removal:
 package-manager-in-container:
   batch: exec-1
   falco: {Launch Package Management Process in Container: rules/falco-incubating_rules.yaml}
-  coverage: partial
-  why: Misses package managers that are scripts, such as pip and npm, because Tetragon sees the interpreter. Leaves out children of a package manager only one generation down.
+  coverage: wider
+  why: Also reports the user _apt, and update-alternatives in the kube-proxy image, which Falco leaves out.
   fires: []
 network-tool-launched:
   batch: exec-1
   falco: {Launch Suspicious Network Tool in Container: rules/falco-incubating_rules.yaml, Launch Suspicious Network Tool on Host: rules/falco-incubating_rules.yaml}
-  coverage: partial
-  why: Misses a tool that is a script, such as mitmproxy. The host case is not tested.
-  fires: [Drop and execute new binary in container]
-  fires_all: [Launch Suspicious Network Tool in Container, Drop and execute new binary in container]
+  coverage: full
+  why: The same condition. The host case is not tested.
+  fires: []
+  fires_all: [Launch Suspicious Network Tool in Container]
 npm-install-network-tool:
   batch: exec-1
   falco: {Network Tool Executed During NPM Package Install: rules/falco-sandbox_rules.yaml}
@@ -210,20 +211,20 @@ download-tool-in-container:
 kubernetes-client-in-container:
   batch: exec-2
   falco: {Kubernetes Client Tool Launched in Container: rules/falco-sandbox_rules.yaml}
-  coverage: full
-  why: The same condition.
+  coverage: wider
+  why: Also reports the three images that Falco leaves out.
   fires: [Drop and execute new binary in container]
 gpu-management-tool-in-container:
   batch: exec-2
   falco: {GPU Management Tool Run in Container: rules/falco-sandbox_rules.yaml}
-  coverage: partial
-  why: Misses rocm-smi, which is a Python script.
-  fires: [Drop and execute new binary in container]
+  coverage: full
+  why: The same condition.
+  fires: []
 netcat-remote-shell:
   batch: exec-2
   falco: {Netcat Remote Code Execution in Container: rules/falco_rules.yaml, Netcat/Socat Remote Code Execution on Host: rules/falco-sandbox_rules.yaml}
   coverage: partial
-  why: Sees the option only among the first four arguments, and for socat only in the second address. Also reports socat in a container. The host case is not tested.
+  why: Sees the option only among the first four arguments, and for socat only in the second one. Also reports socat in a container. The host case is not tested.
   fires: [Netcat Remote Code Execution in Container, Drop and execute new binary in container]
   fires_all: [Netcat Remote Code Execution in Container, Drop and execute new binary in container]
 sudo-heap-overflow:

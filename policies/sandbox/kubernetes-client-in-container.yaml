@@ -6,18 +6,21 @@ kind: TracingPolicy
 metadata:
   name: kubernetes-client-in-container
 spec:
+  podSelector: {}
   kprobes:
     - call: proc_exec_connector
       syscall: false
       message: "Kubernetes or container client started in a container"
       tags: ["falco-port", "maturity_sandbox", "mitre_execution", "T1610"]
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
       selectors:
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          matchBinaries:
-            - operator: Postfix
-              values: ["/docker", "/kubectl", "/crictl"]
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["docker", "kubectl", "crictl"]
           matchActions:
             - action: Post

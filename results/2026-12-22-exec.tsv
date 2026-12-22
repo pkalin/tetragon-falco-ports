@@ -1,0 +1,40 @@
+policy	case	result	tetragon_own_policy	tetragon_other_policies	falco_rules	problem
+bulk-data-removal	trigger	pass	1		Remove Bulk Data from Disk 1	
+bulk-data-removal	negative	pass	0			
+db-program-spawned-process	trigger	pass	1		DB program spawned process 1, Drop and execute new binary in container 1, Write below monitored dir 1	
+db-program-spawned-process	negative	pass	0			
+network-tool-launched	trigger	pass	1		Drop and execute new binary in container 1, Launch Suspicious Network Tool in Container 1, Write below monitored dir 1	
+network-tool-launched	negative	pass	0			
+network-tool-launched	miss	pass	0		Launch Suspicious Network Tool in Container 1, Write below monitored dir 1	
+npm-install-network-tool	trigger	pass	1	network-tool-launched 1	Drop and execute new binary in container 6, Launch Package Management Process in Container 1, Launch Suspicious Network Tool in Container 1, Network Tool Executed During NPM Package Install 1, Write below monitored dir 3	
+npm-install-network-tool	negative	pass	0	network-tool-launched 1	Drop and execute new binary in container 1, Launch Suspicious Network Tool in Container 1, Write below monitored dir 1	
+npm-install-network-tool	miss	pass	0	network-tool-launched 1	Drop and execute new binary in container 6, Launch Package Management Process in Container 1, Launch Suspicious Network Tool in Container 1, Network Tool Executed During NPM Package Install 1, Write below monitored dir 2	
+package-manager-in-container	trigger	pass	1		Launch Package Management Process in Container 1	
+package-manager-in-container	negative	pass	0			
+package-manager-in-container	miss	pass	0		Launch Package Management Process in Container 1	
+run-shell-untrusted	trigger	pass	1		Drop and execute new binary in container 1, Run shell untrusted 1, Write below monitored dir 1	
+run-shell-untrusted	negative	pass	0		Drop and execute new binary in container 1, Write below monitored dir 1	
+run-shell-untrusted	miss	pass	0		Drop and execute new binary in container 5, Run shell untrusted 1, Write below monitored dir 1	
+web-server-suspicious-child	trigger	pass	1		Drop and execute new binary in container 1, Web Server Spawned Suspicious Child Process 1, Write below monitored dir 1	
+web-server-suspicious-child	negative	pass	0		Drop and execute new binary in container 1, Write below monitored dir 1	
+web-server-suspicious-child	miss	pass	0		Drop and execute new binary in container 5, Web Server Spawned Suspicious Child Process 1, Write below monitored dir 1	
+download-tool-in-container	trigger	pass	1		Drop and execute new binary in container 1, Launch Ingress Remote File Copy Tools in Container 1, Write below monitored dir 1	
+download-tool-in-container	negative	pass	0		Drop and execute new binary in container 1, Write below monitored dir 1	
+download-tool-in-container	miss	pass	0		Drop and execute new binary in container 1, Launch Ingress Remote File Copy Tools in Container 1, Write below monitored dir 1	
+gpu-management-tool-in-container	trigger	pass	1		Drop and execute new binary in container 1, GPU Management Tool Run in Container 1, Write below monitored dir 1	
+gpu-management-tool-in-container	negative	pass	0			
+gpu-management-tool-in-container	miss	pass	0		GPU Management Tool Run in Container 1, Write below monitored dir 1	
+kubernetes-client-in-container	trigger	pass	1		Drop and execute new binary in container 1, Kubernetes Client Tool Launched in Container 1, Write below monitored dir 1	
+kubernetes-client-in-container	negative	pass	0			
+netcat-remote-shell	trigger	pass	1		Drop and execute new binary in container 1, Launch Suspicious Network Tool in Container 1, Netcat Remote Code Execution in Container 1, Write below monitored dir 1	
+netcat-remote-shell	negative	pass	0		Drop and execute new binary in container 1, Launch Suspicious Network Tool in Container 1, Write below monitored dir 1	
+netcat-remote-shell	miss	pass	0		Drop and execute new binary in container 1, Launch Suspicious Network Tool in Container 1, Netcat Remote Code Execution in Container 1, Write below monitored dir 1	
+pkexec-without-arguments	trigger	pass	1		Drop and execute new binary in container 1, Polkit Local Privilege Escalation Vulnerability (CVE-2021-4034) 1, Write below monitored dir 1	
+pkexec-without-arguments	negative	pass	0		Drop and execute new binary in container 1, Write below monitored dir 1	
+remote-file-copy-in-container	trigger	pass	1		Drop and execute new binary in container 1, Launch Remote File Copy Tools in Container 1, Write below monitored dir 1	
+remote-file-copy-in-container	negative	pass	0			
+sudo-heap-overflow	trigger	pass	1		Drop and execute new binary in container 1, Sudo Potential Privilege Escalation 1, Write below monitored dir 1	
+sudo-heap-overflow	negative	pass	0		Drop and execute new binary in container 1, Write below monitored dir 1	
+sudo-heap-overflow	miss	pass	0		Drop and execute new binary in container 1, Sudo Potential Privilege Escalation 1, Write below monitored dir 1	
+terminal-shell-in-container	trigger	pass	1		Terminal shell in container 1	
+terminal-shell-in-container	negative	pass	0			

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Tetragon port of the Falco rule "BPF Program Not Profiled" (falcosecurity/rules, Apache-2.0). falco, bpftool and
-# systemd are from Falco. Add the other programs that load BPF in your cluster; Cilium and Tetragon are listed as
-# the common ones.
+# systemd are from Falco. Cilium and Tetragon are added; add the other programs that load BPF in your cluster. 5
+# is BPF_PROG_LOAD.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
@@ -15,14 +15,19 @@ spec:
       args:
         - index: 0
           type: int
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
       selectors:
-        # BPF_PROG_LOAD
         - matchArgs:
             - index: 0
               operator: Equal
               values: ["5"]
-          matchBinaries:
-            - operator: NotPostfix
-              values: ["/falco", "/bpftool", "/systemd", "/cilium-agent", "/tetragon"]
+          matchData:
+            - index: 0
+              operator: NotEqual
+              values: ["falco", "bpftool", "systemd", "cilium-agent", "tetragon"]
           matchActions:
             - action: Post

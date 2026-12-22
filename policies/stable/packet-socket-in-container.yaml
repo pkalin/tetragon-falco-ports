@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
-# Tetragon port of the Falco rule "Packet socket created in container" (falco_rules.yaml, stable, falcosecurity/rules, Apache-2.0).
-# The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
-# (see ../NOTICE). Coverage against the Falco rule: full. Exclude the programs that need packet sockets in your cluster with matchBinaries, for example NotPostfix /cilium-agent.
+# Tetragon port of the Falco rule "Packet socket created in container" (falcosecurity/rules, Apache-2.0). 17 is
+# AF_PACKET. If programs in your cluster need packet sockets, leave them out by name with matchData on comm.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
   name: packet-socket-in-container
 spec:
+  podSelector: {}
   kprobes:
     - call: sys_socket
       syscall: true
@@ -16,11 +16,7 @@ spec:
         - index: 0
           type: int
       selectors:
-        - matchNamespaces:
-            - namespace: Pid
-              operator: NotIn
-              values: [host_ns]
-          matchArgs:
+        - matchArgs:
             - index: 0
               operator: Equal
               values: ["17"]

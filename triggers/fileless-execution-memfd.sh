@@ -1,6 +1,5 @@
 #!/bin/sh
 # Write /bin/true into a memfd and execute it from memory.
-# Expected Tetragon event: process_kprobe security_bprm_check, policy fileless-execution-memfd, name memfd:tg.
 . "$(dirname "$0")/lib.sh"
 in_pod_py '
 import os
