@@ -6,6 +6,8 @@
 # fires: Falco rules of the default ruleset that the trigger sets off.
 # fires_all: the same with all three rulesets loaded, where that is not every rule named under falco.
 # events: how many events of its own policy the trigger must give, where that is more than one.
+# where: whose events count. Without it those of the pod trigger; privileged: every pod in the namespace for privileged
+# pods; any: all, for events that belong to the node.
 # file: where the rule lives in falcosecurity/rules at the release named in upstream.lock.json.
 terminal-shell-in-container:
   batch: spike
@@ -507,3 +509,79 @@ interactive-reconnaissance:
   coverage: wider
   why: Also reports a command that a script runs in the terminal. Falco wants the leader of a process group.
   fires: []
+container-run-as-root:
+  batch: privileged
+  falco: {Container Run as Root User: rules/falco-sandbox_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: []
+  where: privileged
+launch-capable-container:
+  batch: privileged
+  falco: {Launch Excessively Capable Container: rules/falco-incubating_rules.yaml}
+  coverage: wider
+  why: Also reports the images that Falco leaves out.
+  fires: []
+  where: privileged
+launch-privileged-container:
+  batch: privileged
+  falco: {Launch Privileged Container: rules/falco-incubating_rules.yaml}
+  coverage: partial
+  why: Recognises the container by its capabilities, so it misses a privileged one that does not run as root. Also reports the images that Falco leaves out.
+  fires: []
+  where: privileged
+debugfs-in-privileged-container:
+  batch: privileged
+  falco: {Debugfs Launched in Privileged Container: rules/falco_rules.yaml}
+  coverage: partial
+  why: Recognises the container by the capabilities of the process, which a user other than root does not have.
+  fires: [Debugfs Launched in Privileged Container, Drop and execute new binary in container]
+  where: privileged
+mount-in-privileged-container:
+  batch: privileged
+  falco: {Mount Launched in Privileged Container: rules/falco-incubating_rules.yaml}
+  coverage: partial
+  why: Recognises the container by the capabilities of the process. Also reports the storage drivers of the cloud providers, which Falco leaves out.
+  fires: []
+  where: privileged
+release-agent-write:
+  batch: files-privileged
+  falco: {Detect release_agent File Container Escapes: rules/falco_rules.yaml}
+  coverage: full
+  why: The same condition.
+  fires: [Detect release_agent File Container Escapes]
+  where: privileged
+device-access-in-container:
+  batch: files-privileged
+  falco: {Privileged Container Device Access: rules/falco-sandbox_rules.yaml}
+  coverage: full
+  why: The same condition. Tested with a plain file, not with a disk.
+  fires: []
+change-thread-namespace:
+  batch: privileged
+  falco: {Change thread namespace: rules/falco-incubating_rules.yaml}
+  coverage: wider
+  why: Has the names of trusted programs, but not the exceptions by image or for the Java agent of Sysdig.
+  fires: []
+  where: privileged
+user-management-on-host:
+  batch: privileged
+  falco: {User mgmt binaries: rules/falco-incubating_rules.yaml}
+  coverage: wider
+  why: Has the names of trusted parents, but not the exceptions by command line or grandparent.
+  fires: []
+  where: any
+system-user-interactive:
+  batch: privileged
+  falco: {System user interactive: rules/falco_rules.yaml}
+  coverage: partial
+  why: Knows the users by number, and not sshd. Looks at three ancestors, Falco at all.
+  fires: [System user interactive, Drop and execute new binary in container]
+  events: 3
+launch-sensitive-mount:
+  batch: privileged
+  falco: {Launch Sensitive Mount Container: rules/falco-sandbox_rules.yaml}
+  coverage: wider
+  why: Also reports the images that Falco leaves out. The event names the runtime, not the container.
+  fires: []
+  where: any

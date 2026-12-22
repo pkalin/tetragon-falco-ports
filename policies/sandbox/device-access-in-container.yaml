@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Privileged Container Device Access" (falcosecurity/rules, Apache-2.0). Like
+# Falco it asks for the name of the device only, not for privileges. The second argument is the mode of the open:
+# 1 is read, 2 is write.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: device-access-in-container
+spec:
+  podSelector: {}
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "Disk or memory device opened in a container"
+      tags: ["falco-port", "maturity_sandbox", "mitre_privilege_escalation", "T1611"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Prefix
+              values: ["/dev/sd", "/dev/nvme", "/dev/vd", "/dev/xvd"]
+            - args: [1]
+              operator: Mask
+              values: ["1", "2"]
+          matchActions:
+            - action: Post
+        - matchArgs:
+            - args: [0]
+              operator: Equal
+              values: ["/dev/mem", "/dev/kmem"]
+            - args: [1]
+              operator: Mask
+              values: ["1", "2"]
+          matchActions:
+            - action: Post

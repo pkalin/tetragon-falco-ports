@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "System user interactive" (falcosecurity/rules, Apache-2.0). A program run by a
+# system user below sshd, for three generations, or login itself. Tetragon has no user names: the numbers are
+# those of bin, daemon, sync, games, lp, mail, uucp, www-data and nobody on Debian and Fedora. The user sshd has
+# no fixed number. Add yours.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: system-user-interactive
+spec:
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "System user ran a program in a login session"
+      tags: ["falco-port", "maturity_stable", "mitre_execution", "T1059"]
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+        - index: 1
+          type: int
+          source: current_task
+          resolve: cred.uid.val
+        - index: 2
+          type: string
+          source: current_task
+          resolve: real_parent.comm
+        - index: 3
+          type: string
+          source: current_task
+          resolve: real_parent.real_parent.comm
+        - index: 4
+          type: string
+          source: current_task
+          resolve: real_parent.real_parent.real_parent.comm
+      selectors:
+        - matchData:
+            - index: 0
+              operator: NotPrefix
+              values: ["sshd"]
+            - index: 1
+              operator: InMap
+              values: ["1", "2", "4", "5", "7", "8", "10", "33", "65534"]
+            - index: 2
+              operator: Prefix
+              values: ["sshd"]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: NotPrefix
+              values: ["sshd"]
+            - index: 1
+              operator: InMap
+              values: ["1", "2", "4", "5", "7", "8", "10", "33", "65534"]
+            - index: 3
+              operator: Prefix
+              values: ["sshd"]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: NotPrefix
+              values: ["sshd"]
+            - index: 1
+              operator: InMap
+              values: ["1", "2", "4", "5", "7", "8", "10", "33", "65534"]
+            - index: 4
+              operator: Prefix
+              values: ["sshd"]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["systemd-logind", "login"]
+            - index: 1
+              operator: InMap
+              values: ["1", "2", "4", "5", "7", "8", "10", "33", "65534"]
+          matchActions:
+            - action: Post

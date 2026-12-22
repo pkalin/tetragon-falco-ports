@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Detect release_agent File Container Escapes" (falcosecurity/rules, Apache-2.0).
+# The second argument is the mode of the open: 2 is write. CAP_DAC_OVERRIDE is 2 in the mask of capabilities.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: release-agent-write
+spec:
+  podSelector: {}
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "release_agent opened for writing with CAP_SYS_ADMIN in a container"
+      tags: ["falco-port", "maturity_stable", "mitre_privilege_escalation", "T1611"]
+      args:
+        - index: 0
+          type: file
+        - index: 0
+          type: uint32
+          resolve: f_mode
+      data:
+        - index: 0
+          type: int
+          source: current_task
+          resolve: cred.uid.val
+        - index: 1
+          type: uint64
+          source: current_task
+          resolve: cred.cap_effective.val
+      selectors:
+        - matchArgs:
+            - args: [0]
+              operator: Postfix
+              values: ["release_agent"]
+            - args: [1]
+              operator: Mask
+              values: ["2"]
+          matchData:
+            - index: 0
+              operator: Equal
+              values: ["0"]
+          matchCapabilities:
+            - type: Effective
+              operator: In
+              values: ["CAP_SYS_ADMIN"]
+          matchActions:
+            - action: Post
+        - matchArgs:
+            - args: [0]
+              operator: Postfix
+              values: ["release_agent"]
+            - args: [1]
+              operator: Mask
+              values: ["2"]
+          matchData:
+            - index: 1
+              operator: Mask
+              values: ["2"]
+          matchCapabilities:
+            - type: Effective
+              operator: In
+              values: ["CAP_SYS_ADMIN"]
+          matchActions:
+            - action: Post

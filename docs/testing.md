@@ -29,9 +29,25 @@ For F, measure the same workload four times: with and without the batches `files
 | `network` | Connections, by program, address or port. |
 | `paths` | Changes to names and modes, and paths as they were typed. |
 | `files-read`, `files-write` | Every policy with a hook on the opening of files. |
+| `privileged`, `files-privileged` | Privileged containers, the start of a container, and the host. |
 
 ```sh
 tools/run-triggers --batch wave-1 --all-rules --out results/run.tsv
+```
+
+## Privileged batches
+
+All other triggers run in one ordinary pod. These two batches also need:
+
+- `triggers/privileged.yaml`, a namespace that allows everything and a privileged pod in it. Root in that pod is root on the node, so use a cluster you can throw away and delete the namespace after the test.
+- `ON_HOST`, a command that runs its arguments as root on a node, such as `ssh root@node`. Only `user-management-on-host` uses it, to run `chage --help`.
+
+Two scripts start the privileged pod again. Others start unprivileged pods that end after two seconds, one of them with `/etc` of the node mounted read-only. No script opens a device or writes to the node.
+
+```sh
+kubectl apply -f triggers/privileged.yaml
+ON_HOST="ssh root@node" tools/run-triggers --batch privileged --all-rules
+kubectl delete namespace sectest-tetragon-privileged
 ```
 
 ## Limits of Tetragon 1.8
@@ -46,5 +62,4 @@ tools/run-triggers --batch wave-1 --all-rules --out results/run.tsv
 
 ## What the tests do not show
 
-- Every trigger runs in an unprivileged container. Rules about privileged containers and host processes are not covered yet.
 - A and B show that a policy tells two cases apart. They do not show that it catches every way to do the same thing.

@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Container Run as Root User" (falcosecurity/rules, Apache-2.0). The kernel marks
+# the first process of a pid namespace with SIGNAL_UNKILLABLE (64), so there is no podSelector and no gap at the
+# start. A pod that shares its process namespace or the one of the host is not seen, and Falco does not see it
+# either.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: container-run-as-root
+spec:
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "Container started as root"
+      tags: ["falco-port", "maturity_sandbox", "mitre_execution", "T1610"]
+      data:
+        - index: 0
+          type: uint32
+          source: current_task
+          resolve: signal.flags
+        - index: 1
+          type: int
+          source: current_task
+          resolve: cred.uid.val
+      selectors:
+        - matchData:
+            - index: 0
+              operator: Mask
+              values: ["64"]
+            - index: 1
+              operator: Equal
+              values: ["0"]
+          matchNamespaces:
+            - namespace: Pid
+              operator: NotIn
+              values: ["host_ns"]
+          matchActions:
+            - action: Post

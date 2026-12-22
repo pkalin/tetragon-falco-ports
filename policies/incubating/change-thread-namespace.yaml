@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Change thread namespace" (falcosecurity/rules, Apache-2.0). The names are from
+# Falco. Those of container runtimes and nsenter are left out on the host only.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: change-thread-namespace
+spec:
+  kprobes:
+    - call: sys_setns
+      syscall: true
+      message: "Process moved to another namespace"
+      tags: ["falco-port", "maturity_incubating", "mitre_privilege_escalation", "T1611"]
+      args:
+        - index: 0
+          type: int
+        - index: 1
+          type: int
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+        - index: 1
+          type: string
+          source: current_task
+          resolve: real_parent.comm
+      selectors:
+        - matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "docker", "dockerd", "containerd-shim", "runc:[1:CHILD]", "pause", "exe", "docker-compose",
+                  "docker-entrypoi", "docker-runc-cur", "docker-current", "dockerd-current", "hyperkube", "skydns",
+                  "kube2sky", "exechealthz", "weave-net", "loopback", "bridge", "openshift-sdn", "openshift", "lxd",
+                  "lxcfs", "nsenter", "setup-backend", "dragent", "sdchecks", "sysdig", "calico", "oci-umount",
+                  "cilium-cni", "aws-cni", "azure-vnet", "crio", "multus", "calico-node"
+                ]
+            - index: 0
+              operator: NotPrefix
+              values: ["runc", "containerd"]
+            - index: 1
+              operator: NotEqual
+              values:
+                [
+                  "setup-backend", "dragent", "sdchecks", "hyperkube", "kubelet", "protokube", "dockerd", "tini",
+                  "aws"
+                ]
+          matchNamespaces:
+            - namespace: Pid
+              operator: In
+              values: ["host_ns"]
+          matchActions:
+            - action: Post
+        - matchData:
+            - index: 0
+              operator: NotEqual
+              values:
+                [
+                  "setup-backend", "dragent", "sdchecks", "sysdig", "calico", "oci-umount", "cilium-cni", "aws-cni",
+                  "azure-vnet", "crio", "multus", "calico-node"
+                ]
+            - index: 0
+              operator: NotPrefix
+              values: ["runc", "containerd"]
+            - index: 1
+              operator: NotEqual
+              values:
+                [
+                  "setup-backend", "dragent", "sdchecks", "hyperkube", "kubelet", "protokube", "dockerd", "tini",
+                  "aws"
+                ]
+          matchNamespaces:
+            - namespace: Pid
+              operator: NotIn
+              values: ["host_ns"]
+          matchActions:
+            - action: Post

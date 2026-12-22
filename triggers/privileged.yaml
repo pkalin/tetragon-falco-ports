@@ -1,0 +1,31 @@
+# For the batches privileged and files-privileged only. The namespace allows everything, and the pod is privileged:
+# root in it is root on the node. Use a cluster you can throw away, and delete the namespace after the test.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sectest-tetragon-privileged
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: trigger
+  namespace: sectest-tetragon-privileged
+  labels:
+    app.kubernetes.io/name: falco-ports-trigger
+spec:
+  automountServiceAccountToken: false
+  terminationGracePeriodSeconds: 1
+  containers:
+    - name: trigger
+      image: docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+      command: ["sleep", "infinity"]
+      securityContext:
+        privileged: true
+      resources:
+        requests:
+          cpu: 10m
+          memory: 64Mi
+        limits:
+          memory: 256Mi

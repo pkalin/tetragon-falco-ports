@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Mount Launched in Privileged Container" (falcosecurity/rules, Apache-2.0). The
+# kernel has 41 capabilities since 5.9, and a privileged container holds all of them. The filter on the first
+# argument also leaves out mount without arguments, which only lists.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: mount-in-privileged-container
+spec:
+  podSelector: {}
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "mount started in a privileged container"
+      tags: ["falco-port", "maturity_incubating", "mitre_privilege_escalation", "T1611"]
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+        - index: 1
+          type: uint64
+          source: current_task
+          resolve: cred.cap_permitted.val
+      selectors:
+        - matchData:
+            - index: 0
+              operator: Equal
+              values: ["mount"]
+            - index: 1
+              operator: Equal
+              values: ["2199023255551"]
+          matchCmdArgs:
+            - index: 0
+              operator: NotEqual
+              values: ["-V", "-l", "-h"]
+          matchActions:
+            - action: Post

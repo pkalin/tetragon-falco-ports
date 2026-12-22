@@ -16,9 +16,9 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 
 | Category | Falco rules | Ported |
 | --- | --- | --- |
-| stable | 25 | 22 |
-| incubating | 31 | 24 |
-| sandbox | 39 | 34 |
+| stable | 25 | 25 |
+| incubating | 31 | 29 |
+| sandbox | 39 | 37 |
 
 ## Not ported
 
@@ -29,14 +29,13 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 | Potential Local Privilege Escalation via Environment Variables Misuse | Needs the environment of the new program, where `GLIBC_TUNABLES` can be anywhere. A string filter ends at the first variable. |
 | Program run with disallowed http proxy env | Needs the environment of the new program. A string filter ends at the first variable. |
 
-Still open: Change thread namespace, Container Run as Root User, Debugfs Launched in Privileged Container, Detect release_agent File Container Escapes, Launch Excessively Capable Container, Launch Privileged Container, Launch Sensitive Mount Container, Mount Launched in Privileged Container, Privileged Container Device Access, System user interactive, User mgmt binaries.
-
 ## Stable
 
 | Policy | Falco rule | Coverage | Why |
 | --- | --- | --- | --- |
 | [`bulk-data-removal`](../policies/stable/bulk-data-removal.yaml) | Remove Bulk Data from Disk | full | The same condition. |
 | [`clear-log`](../policies/stable/clear-log.yaml) | Clear Log Activities | wider | Also reports subdirectories of /var/log, containerd excepted everywhere, and the logging images that Falco leaves out. |
+| [`debugfs-in-privileged-container`](../policies/stable/debugfs-in-privileged-container.yaml) | Debugfs Launched in Privileged Container | partial | Recognises the container by the capabilities of the process, which a user other than root does not have. |
 | [`directory-traversal-read`](../policies/stable/directory-traversal-read.yaml) | Directory traversal monitored file read | partial | Sees two steps up only next to each other, and only if the typed path names /etc/, .ssh or id_rsa. Not the old system call open. |
 | [`drop-and-execute`](../policies/stable/drop-and-execute.yaml) | Drop and execute new binary in container | partial | Falco knows the binary was written after the container started (overlay upper layer). This matches the usual writable directories by path. |
 | [`execution-from-dev-shm`](../policies/stable/execution-from-dev-shm.yaml) | Execution from /dev/shm | partial | Misses a relative path given to a shell or an interpreter that runs in /dev/shm (python3 ./x.py). Also reports the images that Falco leaves out. |
@@ -51,10 +50,12 @@ Still open: Change thread namespace, Container Run as Root User, Debugfs Launche
 | [`read-sensitive-file`](../policies/stable/read-sensitive-file.yaml) | Read sensitive file untrusted | wider | Has the names of trusted programs, but not the exceptions by command line or parent. Also covers subdirectories of /etc/sudoers.d and /etc/pam.d. |
 | [`read-sensitive-file-by-server`](../policies/stable/read-sensitive-file-by-server.yaml) | Read sensitive file trusted after startup | wider | A policy cannot tell the age of a process, so it also reports the first five seconds. Falco leaves them out. |
 | [`redirect-std-to-socket`](../policies/stable/redirect-std-to-socket.yaml) | Redirect STDOUT/STDIN to Network Connection in Container | partial | Sees dup2 and dup3, but not dup after a standard descriptor was closed. Also reports UNIX sockets. |
+| [`release-agent-write`](../policies/stable/release-agent-write.yaml) | Detect release_agent File Container Escapes | full | The same condition. |
 | [`run-shell-untrusted`](../policies/stable/run-shell-untrusted.yaml) | Run shell untrusted | partial | Looks at three ancestors, Falco at all. Misses the Java servers, which Falco knows by command line. Has none of the exceptions by command line or for unicorn and package managers. |
 | [`search-private-keys`](../policies/stable/search-private-keys.yaml) | Search Private Keys or Passwords | partial | Looks at fixed positions, three for grep and two for find, and at the start of the pattern or the end of the file name. Upper case headers only. |
 | [`ssh-non-standard-port`](../policies/stable/ssh-non-standard-port.yaml) | Disallowed SSH Connection Non Standard Port | full | The same condition. |
 | [`symlink-to-sensitive-file`](../policies/stable/symlink-to-sensitive-file.yaml) | Create Symlink Over Sensitive Files | full | The same condition. On arm64 one entry has to go, see the policy. |
+| [`system-user-interactive`](../policies/stable/system-user-interactive.yaml) | System user interactive | partial | Knows the users by number, and not sshd. Looks at three ancestors, Falco at all. |
 | [`terminal-shell-in-container`](../policies/stable/terminal-shell-in-container.yaml) | Terminal shell in container | full | The same condition. |
 
 ## Incubating
@@ -64,6 +65,7 @@ Still open: Change thread namespace, Container Run as Root User, Debugfs Launche
 | [`authorized-keys-write`](../policies/incubating/authorized-keys-write.yaml) | Adding ssh keys to authorized_keys | wider | Also reports authorized_keys files outside .ssh. |
 | [`backdoored-liblzma`](../policies/incubating/backdoored-liblzma.yaml) | Backdoored library loaded into SSHD (CVE-2024-3094) | partial | Looks at the end of the name, where Falco takes the version anywhere in the path. |
 | [`bpf-program-load`](../policies/incubating/bpf-program-load.yaml) | BPF Program Not Profiled | full | The same condition with two more programs left out, Cilium and Tetragon. |
+| [`change-thread-namespace`](../policies/incubating/change-thread-namespace.yaml) | Change thread namespace | wider | Has the names of trusted programs, but not the exceptions by image or for the Java agent of Sysdig. |
 | [`cloud-metadata-access`](../policies/incubating/cloud-metadata-access.yaml) | Contact cloud metadata service from container<br>Contact EC2 Instance Metadata Service From Container | partial | Sees connect() for every protocol, but not a UDP sendto without connect, which the condition of the Falco rule allows for. In our test Falco did not report one either. |
 | [`connection-outside-subnet`](../policies/incubating/connection-outside-subnet.yaml) | Network Connection outside Local Subnet | partial | A template for chosen namespaces, as in Falco, whose own list is empty. Does not see a program start to listen. |
 | [`create-file-below-dev`](../policies/incubating/create-file-below-dev.yaml) | Create files below dev | wider | Also reports subdirectories of /dev, apart from shm, pts, mqueue and hugepages. |
@@ -71,7 +73,10 @@ Still open: Change thread namespace, Container Run as Root User, Debugfs Launche
 | [`delete-shell-history`](../policies/incubating/delete-shell-history.yaml) | Delete or rename shell history | partial | Looks at the end of the name. Falco also takes a name with fish_read_history in the middle. |
 | [`download-tool-in-container`](../policies/incubating/download-tool-in-container.yaml) | Launch Ingress Remote File Copy Tools in Container | partial | Sees the output option of curl only among the first four arguments. Also reports options that start the same, such as -ofile and --output-dir. |
 | [`kubectl-cp-from-container`](../policies/incubating/kubectl-cp-from-container.yaml) | Exfiltrating Artifacts via Kubernetes Control Plane | wider | Also reports directories, which Falco leaves out. |
+| [`launch-capable-container`](../policies/incubating/launch-capable-container.yaml) | Launch Excessively Capable Container | wider | Also reports the images that Falco leaves out. |
+| [`launch-privileged-container`](../policies/incubating/launch-privileged-container.yaml) | Launch Privileged Container | partial | Recognises the container by its capabilities, so it misses a privileged one that does not run as root. Also reports the images that Falco leaves out. |
 | [`modify-shell-config`](../policies/incubating/modify-shell-config.yaml) | Modify Shell Configuration File | wider | Also covers subdirectories of /etc/zsh. |
+| [`mount-in-privileged-container`](../policies/incubating/mount-in-privileged-container.yaml) | Mount Launched in Privileged Container | partial | Recognises the container by the capabilities of the process. Also reports the storage drivers of the cloud providers, which Falco leaves out. |
 | [`network-tool-launched`](../policies/incubating/network-tool-launched.yaml) | Launch Suspicious Network Tool in Container<br>Launch Suspicious Network Tool on Host | full | The same condition. The host case is not tested. |
 | [`package-manager-in-container`](../policies/incubating/package-manager-in-container.yaml) | Launch Package Management Process in Container | wider | Also reports the user _apt, and update-alternatives in the kube-proxy image, which Falco leaves out. |
 | [`read-proc-environ`](../policies/incubating/read-proc-environ.yaml) | Read environment variable from /proc files | full | The same condition. |
@@ -83,14 +88,17 @@ Still open: Change thread namespace, Container Run as Root User, Debugfs Launche
 | [`system-program-network`](../policies/incubating/system-program-network.yaml) | System procs network activity | wider | Also reports DNS lookups by login, which Falco leaves out. |
 | [`unexpected-udp`](../policies/incubating/unexpected-udp.yaml) | Unexpected UDP Traffic | wider | Looks at the remote port only. Falco also leaves out a connection whose local port is in the list. |
 | [`unshare-without-capability`](../policies/incubating/unshare-without-capability.yaml) | Change namespace privileges via unshare | full | The same condition. Tetragon also reported an unshare into a new user namespace that succeeded, which Falco did not. |
+| [`user-management-on-host`](../policies/incubating/user-management-on-host.yaml) | User mgmt binaries | wider | Has the names of trusted parents, but not the exceptions by command line or grandparent. |
 
 ## Sandbox
 
 | Policy | Falco rule | Coverage | Why |
 | --- | --- | --- | --- |
 | [`base64-decode-in-container`](../policies/sandbox/base64-decode-in-container.yaml) | Decoding Payload in Container | partial | Looks at the first three arguments, and does not see -d behind another letter, as in -id. |
+| [`container-run-as-root`](../policies/sandbox/container-run-as-root.yaml) | Container Run as Root User | full | The same condition. |
 | [`create-hidden-file`](../policies/sandbox/create-hidden-file.yaml) | Create Hidden Files or Directories | full | The same condition. |
 | [`crypto-miner`](../policies/sandbox/crypto-miner.yaml) | Known Cryptominer Process Executed<br>Detect outbound connections to common miner pool ports | partial | The same miners. The network half matches 17 of 29 ports and leaves out 80 and 443, which Falco has for the domains of known pools. TCP only, any public address where Falco asks for such a domain, and no attempt that fails for want of a route. |
+| [`device-access-in-container`](../policies/sandbox/device-access-in-container.yaml) | Privileged Container Device Access | full | The same condition. Tested with a plain file, not with a disk. |
 | [`drift-chmod-in-container`](../policies/sandbox/drift-chmod-in-container.yaml) | Container Drift Detected (chmod) | full | The same condition, and fchmodat2 as well. |
 | [`drift-create-in-container`](../policies/sandbox/drift-create-in-container.yaml) | Container Drift Detected (open+create) | partial | Sees openat, not open, creat or openat2. |
 | [`gpu-device-in-container`](../policies/sandbox/gpu-device-in-container.yaml) | Container Accessing GPU Device | full | The same condition. Tested with a plain file, not with a GPU. |
@@ -100,6 +108,7 @@ Still open: Change thread namespace, Container Run as Root User, Debugfs Launche
 | [`interpreter-inbound`](../policies/sandbox/interpreter-inbound.yaml) | Interpreted procs inbound network activity | partial | Sees listen and accepted connections, not UDP. |
 | [`interpreter-outbound`](../policies/sandbox/interpreter-outbound.yaml) | Interpreted procs outbound network activity | partial | Sees connect() but not a UDP packet sent without it. |
 | [`kubernetes-client-in-container`](../policies/sandbox/kubernetes-client-in-container.yaml) | Kubernetes Client Tool Launched in Container | wider | Also reports the three images that Falco leaves out. |
+| [`launch-sensitive-mount`](../policies/sandbox/launch-sensitive-mount.yaml) | Launch Sensitive Mount Container | wider | Also reports the images that Falco leaves out. The event names the runtime, not the container. |
 | [`mkdir-binary-dir`](../policies/sandbox/mkdir-binary-dir.yaml) | Mkdir binary dirs | full | The same condition. |
 | [`modify-binary-dir`](../policies/sandbox/modify-binary-dir.yaml) | Modify binary dirs | full | The same condition. |
 | [`modify-container-entrypoint`](../policies/sandbox/modify-container-entrypoint.yaml) | Modify Container Entrypoint | partial | Sees openat, not open or openat2. |

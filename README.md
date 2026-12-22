@@ -1,10 +1,10 @@
 # Falco rules as Tetragon policies
 
-77 [Tetragon](https://tetragon.io/) TracingPolicies. 76 are ports of [Falco](https://falco.org/) rules, one is an addition. Each has a script that sets it off, a harmless lookalike that must not, and a note on how close it comes to the Falco rule.
+88 [Tetragon](https://tetragon.io/) TracingPolicies. 87 are ports of [Falco](https://falco.org/) rules, one is an addition. Each has a script that sets it off, a harmless lookalike that must not, and a note on how close it comes to the Falco rule.
 
-Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 80 of the 95 rules are ported, 4 have a reason, 11 are open.
+Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 91 of the 95 rules are ported, and 4 have a reason.
 
-Of the 76 ports, 26 use the same condition, 20 report more and 30 miss something. [docs/coverage.md](docs/coverage.md) has the reason for each, and the differences that hold for all of them. All 77 policies have passed their tests on Tetragon 1.8.0, see [docs/results.md](docs/results.md).
+Of the 87 ports, 29 use the same condition, 24 report more and 34 miss something. [docs/coverage.md](docs/coverage.md) has the reason for each, and the differences that hold for all of them. 77 policies have passed their tests on Tetragon 1.8.0, see [docs/results.md](docs/results.md). The 11 in the batches `privileged` and `files-privileged` have not run yet.
 
 ## Use
 
@@ -19,8 +19,8 @@ The folders follow Falco's rulesets: `stable`, `incubating` and `sandbox`, with 
 
 All policies only report (`action: Post`). Read these before you apply them to a cluster you care about:
 
-- 27 policies select pods with `podSelector`. Without Tetragon's [runtime hook](https://tetragon.io/docs/installation/runtime-hooks/) they do not see what a container does right after it starts, so a short-lived pod can go unnoticed. The hook in turn can keep pods from starting. [Our test](docs/results.md#start-of-a-container-2026-12-22) has both sides.
-- The 23 policies of the batches `files-read` and `files-write` in `ports.yaml` hook the opening of files on the whole node. What that costs in speed has not been measured, so do not load all of them on a busy node at once. `host-path-access-in-container` and `create-hidden-file` need exceptions for the agents and system services of your nodes.
+- 31 policies select pods with `podSelector`. Without Tetragon's [runtime hook](https://tetragon.io/docs/installation/runtime-hooks/) they do not see what a container does right after it starts, so a short-lived pod can go unnoticed. The hook in turn can keep pods from starting. [Our test](docs/results.md#start-of-a-container-2026-12-22) has both sides.
+- The 25 policies of the batches `files-read`, `files-write` and `files-privileged` in `ports.yaml` hook the opening of files on the whole node. What that costs in speed has not been measured, so do not load all of them on a busy node at once. `host-path-access-in-container` and `create-hidden-file` need exceptions for the agents and system services of your nodes.
 - `directory-traversal-read` and `create-hidden-file` need kernel 6.17 for the operator `SubString`.
 - `outbound-connection-not-allowlisted`, `k8s-api-from-container`, `connection-outside-subnet` and `unexpected-inbound-source` are templates. Put your own addresses, ports and namespaces in them.
 - When you change a policy, delete it and create it again. `kubectl apply` over an existing one sometimes left the new version silent.

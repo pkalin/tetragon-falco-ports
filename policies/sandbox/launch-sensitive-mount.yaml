@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Launch Sensitive Mount Container" (falcosecurity/rules, Apache-2.0). Watches
+# the bind mounts that runc or crun makes for a new container (4096 is MS_BIND), so the event names the runtime
+# and not the container. The paths are from Falco.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: launch-sensitive-mount
+spec:
+  kprobes:
+    - call: security_sb_mount
+      syscall: false
+      message: "Sensitive host path mounted into a container"
+      tags: ["falco-port", "maturity_sandbox", "mitre_execution", "T1610"]
+      args:
+        - index: 0
+          type: string
+        - index: 3
+          type: uint64
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Equal
+              values:
+                [
+                  "/proc", "/var/run/docker.sock", "/run/docker.sock", "/var/run/crio/crio.sock",
+                  "/run/crio/crio.sock", "/run/containerd/containerd.sock", "/var/lib/kubelet",
+                  "/var/lib/kubelet/pki", "/", "/home/admin", "/etc", "/etc/kubernetes", "/etc/kubernetes/manifests"
+                ]
+            - index: 3
+              operator: Mask
+              values: ["4096"]
+          matchData:
+            - index: 0
+              operator: Prefix
+              values: ["runc", "crun"]
+          matchActions:
+            - action: Post
+        - matchArgs:
+            - index: 0
+              operator: Prefix
+              values: ["/root"]
+            - index: 3
+              operator: Mask
+              values: ["4096"]
+          matchData:
+            - index: 0
+              operator: Prefix
+              values: ["runc", "crun"]
+          matchActions:
+            - action: Post

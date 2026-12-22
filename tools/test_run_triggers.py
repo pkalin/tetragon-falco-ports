@@ -50,5 +50,14 @@ class Events(unittest.TestCase):
         self.assertEqual(rt.falco_rules([falco, {"rule": "A"}], "ns", "trigger"), {"A": 1})
 
 
+class Scope(unittest.TestCase):
+    def test_where(self):
+        event = {"process_kprobe": {"policy_name": "p", "process": {"pod": {"namespace": "ns-privileged", "name": "start"}}}}
+        host = {"process_kprobe": {"policy_name": "p", "process": {}}}
+        for where, count in ((None, {}), ("privileged", {"p": 1}), ("any", {"p": 2})):
+            port = {"where": where} if where else {}
+            self.assertEqual(rt.tetragon_policies([event, host], *rt.scope(port, "ns", "trigger")), count)
+
+
 if __name__ == "__main__":
     unittest.main()

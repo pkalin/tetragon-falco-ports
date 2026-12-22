@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Launch Excessively Capable Container" (falcosecurity/rules, Apache-2.0). One of
+# the capabilities in the list is enough. The list is from Falco. The kernel marks the first process of a pid
+# namespace with SIGNAL_UNKILLABLE (64), so there is no podSelector and no gap at the start. A pod that shares its
+# process namespace or the one of the host is not seen, and Falco does not see it either.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: launch-capable-container
+spec:
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "Container started with a dangerous capability"
+      tags: ["falco-port", "maturity_incubating", "mitre_execution", "T1610"]
+      data:
+        - index: 0
+          type: uint32
+          source: current_task
+          resolve: signal.flags
+      selectors:
+        - matchData:
+            - index: 0
+              operator: Mask
+              values: ["64"]
+          matchNamespaces:
+            - namespace: Pid
+              operator: NotIn
+              values: ["host_ns"]
+          matchCapabilities:
+            - type: Permitted
+              operator: In
+              values:
+                [
+                  "CAP_SYS_ADMIN", "CAP_SYS_MODULE", "CAP_SYS_RAWIO", "CAP_SYS_PTRACE", "CAP_SYS_BOOT", "CAP_SYSLOG",
+                  "CAP_DAC_READ_SEARCH", "CAP_NET_ADMIN", "CAP_BPF"
+                ]
+          matchActions:
+            - action: Post

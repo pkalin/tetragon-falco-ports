@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "User mgmt binaries" (falcosecurity/rules, Apache-2.0). Host processes only. The
+# names are from Falco.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: user-management-on-host
+spec:
+  hostSelector: {}
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "User management program started on the host"
+      tags: ["falco-port", "maturity_incubating", "mitre_persistence", "T1098"]
+      data:
+        - index: 0
+          type: string
+          source: current_task
+          resolve: comm
+        - index: 1
+          type: string
+          source: current_task
+          resolve: real_parent.comm
+      selectors:
+        - matchData:
+            - index: 0
+              operator: Equal
+              values:
+                [
+                  "login", "systemd", "(systemd)", "systemd-logind", "faillog", "newgrp", "sg", "shadowconfig",
+                  "grpck", "pwunconv", "grpconv", "pwck", "groupmod", "vipw", "pwconv", "useradd", "newusers", "cppw",
+                  "chpasswd", "usermod", "groupadd", "groupdel", "grpunconv", "chgpasswd", "userdel", "chage", "chsh",
+                  "gpasswd", "chfn", "expiry", "passwd", "vigr", "cpgr", "adduser", "addgroup", "deluser", "delgroup",
+                  "groupmems"
+                ]
+            - index: 1
+              operator: NotEqual
+              values: ["anacron", "cron", "crond", "crontab", "systemd", "systemd.postins", "udev.postinst", "run-parts"]
+          matchActions:
+            - action: Post
