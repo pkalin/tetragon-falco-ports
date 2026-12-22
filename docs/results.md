@@ -2,7 +2,7 @@
 
 ## Files, 2026-12-22
 
-The batches `paths`, `files-read` and `files-write`, 29 policies, on the same cluster: [61 of 63 cases passed](../results/2026-12-22-files.tsv). Four policies were corrected after the first run and ran again. The two failed cases belong to `kubectl-cp-from-container`, which loaded but reported nothing. It compared a counter in the terminal of the process, and a process without a terminal has no such structure to read. It now compares the pointer to the terminal with 0, and that version has not run yet.
+The batches `paths`, `files-read` and `files-write`, 29 policies, on the same cluster: [63 of 63 cases passed](../results/2026-12-22-files.tsv). Four policies were corrected after the first run and ran again. `kubectl-cp-from-container` took a third run, because it loaded but reported nothing. It compared a counter in the terminal of the process, and a process without a terminal has no such structure to read. It now compares the pointer to the terminal with 0.
 
 Two limits of Tetragon 1.8 came up, five filters per selector and five `args` and `data` per hook. `tools/check` counts both.
 

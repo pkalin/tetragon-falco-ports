@@ -23,8 +23,8 @@ gpu-device-in-container	negative	pass	0		Create files below dev 1
 gpu-device-in-container	trigger	pass	2		Container Accessing GPU Device 2, Create files below dev 1	
 host-path-access-in-container	negative	pass	0			
 host-path-access-in-container	trigger	pass	4		Container Access to Host Sensitive Paths 2	
-kubectl-cp-from-container	negative	fail	0		Read Shell Configuration File 1	unproven: the trigger was not reported in this run
-kubectl-cp-from-container	trigger	fail	0		Exfiltrating Artifacts via Kubernetes Control Plane 1, Read Shell Configuration File 1	policy kubectl-cp-from-container reported 0 of 1 events
+kubectl-cp-from-container	negative	pass	0		Read Shell Configuration File 1	
+kubectl-cp-from-container	trigger	pass	2		Exfiltrating Artifacts via Kubernetes Control Plane 1, Read Shell Configuration File 1	
 mkdir-binary-dir	negative	pass	0	modify-binary-dir 1	Modify binary dirs 1, Write below binary dir 1	
 mkdir-binary-dir	trigger	pass	1	modify-binary-dir 1	Mkdir binary dirs 1, Modify binary dirs 1	
 modify-binary-dir	negative	pass	0			
