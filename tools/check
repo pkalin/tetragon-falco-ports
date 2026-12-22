@@ -19,6 +19,12 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LOCK = ROOT / "upstream.lock.json"
 TABLE = ROOT / "docs" / "coverage.md"
+CATEGORIES = {
+    "stable": "rules/falco_rules.yaml",
+    "incubating": "rules/falco-incubating_rules.yaml",
+    "sandbox": "rules/falco-sandbox_rules.yaml",
+    "deprecated": "archive/falco-deprecated_rules.yaml",
+}
 FILE_HOOKS = {"security_file_permission", "security_file_open", "file_open", "fd_install", "security_mmap_file"}
 
 
@@ -38,36 +44,59 @@ def load(path):
     return yaml.load(path.read_text(), UniqueKeys)
 
 
+def category(port):
+    """The folder of a policy: the ruleset its Falco rule comes from, the most mature one if there are several."""
+    return next((c for c, file in CATEGORIES.items() if file in port["falco"].values()), "extra")
+
+
 def table(ports):
-    out = ["# Coverage", "", "Generated from ports.yaml by `tools/check --write`.", "",
-           "| Policy | Falco rule | Ruleset | Coverage | Why |", "| --- | --- | --- | --- | --- |"]
-    for name, p in ports.items():
-        rules = "<br>".join(p["falco"]) or "none"
-        files = "<br>".join(dict.fromkeys(pathlib.Path(f).stem for f in p["falco"].values())) or "-"
-        out.append(f"| [`{name}`](../policies/{name}.yaml) | {rules} | {files} | {p['coverage']} | {p['why']} |")
+    locked = [r["file"] for r in json.loads(LOCK.read_text())["rules"].values()]
+    ported = [f for p in ports.values() for f in p["falco"].values()]
+    out = ["# Coverage", "", "Generated from ports.yaml by `tools/check --write`. The categories are Falco's rulesets.", "",
+           "| Category | Falco rules | Ported |", "| --- | --- | --- |"]
+    for c, file in CATEGORIES.items():
+        if c != "deprecated":
+            out.append(f"| {c} | {locked.count(file)} | {ported.count(file)} |")
+    for c in [*CATEGORIES, "extra"]:
+        rows = {n: p for n, p in ports.items() if category(p) == c}
+        if not rows:
+            continue
+        out += ["", f"## {c.capitalize()}", "", "| Policy | Falco rule | Coverage | Why |", "| --- | --- | --- | --- |"]
+        for name, p in sorted(rows.items()):
+            rules = "<br>".join(r if CATEGORIES.get(c) == f else f"{r} ({next(k for k, v in CATEGORIES.items() if v == f)})"
+                                for r, f in p["falco"].items()) or "none"
+            out.append(f"| [`{name}`](../policies/{c}/{name}.yaml) | {rules} | {p['coverage']} | {p['why']} |")
     return "\n".join(out) + "\n"
 
 
 def check_repo(ports, write):
     errors = []
-    policies = {p.stem for p in (ROOT / "policies").glob("*.yaml")}
+    policies = {p.stem: p for p in sorted((ROOT / "policies").rglob("*.yaml"))}
     triggers = {p.stem for p in (ROOT / "triggers").glob("*.sh")} - {"lib"}
     negatives = {p.stem for p in (ROOT / "negative").glob("*.sh")}
     misses = {p.stem for p in (ROOT / "misses").glob("*.sh")}
     errors += [f"{n}: a miss without an entry in ports.yaml" for n in sorted(misses - set(ports))]
     errors += [f"{n}: has a known miss, so it is not full" for n in sorted(misses) if ports.get(n, {}).get("coverage") == "full"]
-    for what, names in (("policy", policies), ("trigger", triggers), ("negative case", negatives)):
+    for what, names in (("policy", set(policies)), ("trigger", triggers), ("negative case", negatives)):
         errors += [f"{n}: no {what}" for n in sorted(set(ports) - names)]
         errors += [f"{n}: {what} without an entry in ports.yaml" for n in sorted(names - set(ports))]
-    for name in sorted(policies):
+    for name, path in policies.items():
         try:
-            doc = load(ROOT / "policies" / f"{name}.yaml")
+            doc = load(path)
         except yaml.YAMLError as e:
             errors.append(f"{name}: {e}")
             continue
         hooks = {h.get("call", h.get("hook")) for k in ("kprobes", "lsmhooks") for h in doc["spec"].get(k, [])}
         if (ports.get(name, {}).get("batch") == "files") != bool(hooks & FILE_HOOKS):
             errors.append(f"{name}: the batch files is for the policies with a hook on file access, and only for them")
+        if name in ports:
+            want = category(ports[name])
+            if path.parent != ROOT / "policies" / want:
+                errors.append(f"{name}: belongs in policies/{want}")
+            tags = {t for k in ("kprobes", "tracepoints", "lsmhooks") for h in doc["spec"].get(k, [])
+                    for t in h.get("tags", []) if t.startswith("maturity_")}
+            if tags != (set() if want == "extra" else {f"maturity_{want}"}):
+                errors.append(f"{name}: want the tag maturity_{want} on every hook, or none in extra")
         if doc["kind"] != "TracingPolicy" or doc["metadata"]["name"] != name:
             errors.append(f"{name}: want a TracingPolicy with the name of its file")
         for hook in [h for k in ("kprobes", "tracepoints", "lsmhooks") for h in doc["spec"].get(k, [])]:

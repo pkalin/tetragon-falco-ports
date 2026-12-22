@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "PTRACE attached to process / PTRACE anti-debug attempt" (falco_rules.yaml, stable, falcosecurity/rules, Apache-2.0).
+# The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
+# (see ../NOTICE). Coverage against the Falco rule: full for the requests; Falco's known_ptrace_procs template is empty by default.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: ptrace-attach
+spec:
+  kprobes:
+    - call: sys_ptrace
+      syscall: true
+      message: "ptrace attach or code injection"
+      tags: ["falco-port", "maturity_stable", "mitre_privilege_escalation", "T1055.008"]
+      args:
+        - index: 0
+          type: int64
+      selectors:
+        # ptrace_attach_or_injection from Falco: POKETEXT 4, POKEDATA 5, SETREGS 13, ATTACH 16, SEIZE 0x4206.
+        # An Equal selector takes at most four values; InMap takes a set.
+        - matchArgs:
+            - index: 0
+              operator: InMap
+              values: ["4", "5", "13", "16", "16902"]
+          matchActions:
+            - action: Post
+        # PTRACE anti-debug attempt: PTRACE_TRACEME 0.
+        - matchArgs:
+            - index: 0
+              operator: Equal
+              values: ["0"]
+          matchActions:
+            - action: Post

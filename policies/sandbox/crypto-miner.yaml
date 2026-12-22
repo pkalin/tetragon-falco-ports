@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rules "Known Cryptominer Process Executed" and "Detect outbound connections to common miner pool ports" (falco-sandbox_rules.yaml, not loaded by default, falcosecurity/rules, Apache-2.0).
+# The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
+# (see ../NOTICE). Coverage against the Falco rules: partial. Falco has longer lists of miner names and ports, and ties a port to a list of pool domains or addresses; this matches a few names, and a few ports whatever the destination.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: crypto-miner
+spec:
+  kprobes:
+    - call: security_bprm_check
+      syscall: false
+      message: "Known crypto miner binary executed"
+      tags: ["falco-port", "maturity_sandbox", "mitre_impact", "T1496"]
+      args:
+        - index: 0
+          type: linux_binprm
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Postfix
+              values: ["/xmrig", "/xmr-stak", "/minerd", "/cpuminer", "/ethminer", "/t-rex", "/nbminer", "/lolminer"]
+          matchActions:
+            - action: Post
+    - call: tcp_connect
+      syscall: false
+      message: "Connection to a common Stratum mining port"
+      tags: ["falco-port", "maturity_sandbox", "mitre_impact", "T1496"]
+      args:
+        - index: 0
+          type: sock
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: DPort
+              values: ["3333", "5555", "7777", "9999", "14444", "45700"]
+          matchActions:
+            - action: Post

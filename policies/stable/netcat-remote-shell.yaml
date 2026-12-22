@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rules "Netcat Remote Code Execution in Container" and "Netcat/Socat Remote Code
+# Execution on Host" (falcosecurity/rules, Apache-2.0). An argument filter looks at one position, so there is a
+# selector for each of the first four, and one for the second address of socat.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: netcat-remote-shell
+spec:
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "netcat or socat told to run a program"
+      tags: ["falco-port", "maturity_stable", "mitre_execution", "T1059"]
+      selectors:
+        - matchBinaries:
+            - operator: Postfix
+              values: ["/nc", "/ncat"]
+          matchCmdArgs:
+            - index: 0
+              operator: Prefix
+              values: ["-e", "-c", "--exec", "--sh-exec", "--lua-exec"]
+          matchActions:
+            - action: Post
+        - matchBinaries:
+            - operator: Postfix
+              values: ["/nc", "/ncat"]
+          matchCmdArgs:
+            - index: 1
+              operator: Prefix
+              values: ["-e", "-c", "--exec", "--sh-exec", "--lua-exec"]
+          matchActions:
+            - action: Post
+        - matchBinaries:
+            - operator: Postfix
+              values: ["/nc", "/ncat"]
+          matchCmdArgs:
+            - index: 2
+              operator: Prefix
+              values: ["-e", "-c", "--exec", "--sh-exec", "--lua-exec"]
+          matchActions:
+            - action: Post
+        - matchBinaries:
+            - operator: Postfix
+              values: ["/nc", "/ncat"]
+          matchCmdArgs:
+            - index: 3
+              operator: Prefix
+              values: ["-e", "-c", "--exec", "--sh-exec", "--lua-exec"]
+          matchActions:
+            - action: Post
+        - matchBinaries:
+            - operator: Postfix
+              values: ["/socat"]
+          matchCmdArgs:
+            - index: 1
+              operator: Prefix
+              values: ["EXEC", "SYSTEM", "exec", "system"]
+          matchActions:
+            - action: Post

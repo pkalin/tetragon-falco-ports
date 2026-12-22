@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Terminal shell in container" (falcosecurity/rules, Apache-2.0). A shell with a
+# terminal, started by the container runtime. Shell names are from Falco. Needs --parents-map-enabled.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: terminal-shell-in-container
+spec:
+  kprobes:
+    # Runs at the end of exec, so the process is the new shell and carries its pod. A hook earlier in exec
+    # (security_bprm_check) still sees "runc init", which has no pod yet.
+    - call: proc_exec_connector
+      syscall: false
+      message: "Shell with a terminal started by the container runtime"
+      tags: ["falco-port", "maturity_stable", "mitre_execution", "T1059"]
+      data:
+        # NULL without a terminal, which reads as 0.
+        - index: 0
+          type: int
+          source: current_task
+          resolve: signal.tty.count
+      selectors:
+        - matchNamespaces:
+            - namespace: Pid
+              operator: NotIn
+              values: [host_ns]
+          matchBinaries:
+            - operator: Postfix
+              values: ["/ash", "/bash", "/csh", "/ksh", "/sh", "/tcsh", "/zsh", "/dash"]
+          # With kubectl exec, runc often exits first and the shell moves to the containerd shim. Both count.
+          matchParentBinaries:
+            - operator: Postfix
+              values: ["/runc", "/crun", "/containerd-shim-runc-v2"]
+          matchData:
+            - index: 0
+              operator: GreaterThan
+              values: ["0"]
+          matchActions:
+            - action: Post

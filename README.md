@@ -12,8 +12,10 @@ You need Tetragon 1.8 with `--parents-map-enabled` (several policies select on t
 
 ```sh
 helm install tetragon cilium/tetragon -n kube-system --set-string tetragon.extraArgs.parents-map-enabled=true
-kubectl apply -f policies/
+kubectl apply -R -f policies/          # or one category: -f policies/stable/
 ```
+
+The folders follow Falco's rulesets: `stable`, `incubating` and `sandbox`, with `deprecated` for a rule Falco has retired and `extra` for a policy without a Falco rule. A policy for rules of two rulesets is in the more mature one. Every ported policy also has Falco's tag, such as `maturity_stable`, so events can be filtered by it.
 
 All policies only report (`action: Post`). Read these before you apply them to a cluster you care about:
 

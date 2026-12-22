@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Create Hardlink Over Sensitive Files" (falcosecurity/rules, Apache-2.0).
+# Compares the path as it was typed, like Falco. The list is from Falco. The link system call does not exist on
+# arm64: remove its entry there.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: hardlink-to-sensitive-file
+spec:
+  kprobes:
+    - call: sys_linkat
+      syscall: true
+      message: "Hard link to a sensitive file"
+      tags: ["falco-port", "maturity_stable", "mitre_credential_access", "T1555"]
+      args:
+        - index: 1
+          type: string
+      selectors:
+        - matchArgs:
+            - index: 1
+              operator: Equal
+              values: ["/etc/shadow", "/etc/sudoers", "/etc/pam.conf", "/etc/security/pwquality.conf"]
+          matchActions:
+            - action: Post
+    - call: sys_link
+      syscall: true
+      message: "Hard link to a sensitive file"
+      tags: ["falco-port", "maturity_stable", "mitre_credential_access", "T1555"]
+      args:
+        - index: 0
+          type: string
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Equal
+              values: ["/etc/shadow", "/etc/sudoers", "/etc/pam.conf", "/etc/security/pwquality.conf"]
+          matchActions:
+            - action: Post

@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Kubernetes Client Tool Launched in Container" (falcosecurity/rules,
+# Apache-2.0). The names are from Falco.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: kubernetes-client-in-container
+spec:
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "Kubernetes or container client started in a container"
+      tags: ["falco-port", "maturity_sandbox", "mitre_execution", "T1610"]
+      selectors:
+        - matchNamespaces:
+            - namespace: Pid
+              operator: NotIn
+              values: [host_ns]
+          matchBinaries:
+            - operator: Postfix
+              values: ["/docker", "/kubectl", "/crictl"]
+          matchActions:
+            - action: Post

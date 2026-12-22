@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Unprivileged Delegation of Page Faults Handling to a Userspace Process"
+# (falcosecurity/rules, Apache-2.0). The uid comes from the current task, since the call has no argument that
+# carries it.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: userfaultfd-by-non-root
+spec:
+  kprobes:
+    - call: sys_userfaultfd
+      syscall: true
+      message: "userfaultfd called by a non-root user"
+      tags: ["falco-port", "maturity_sandbox", "mitre_defense_evasion", "TA0005"]
+      data:
+        - index: 0
+          type: int
+          source: current_task
+          resolve: cred.uid.val
+      selectors:
+        - matchData:
+            - index: 0
+              operator: NotEqual
+              values: ["0"]
+          matchActions:
+            - action: Post

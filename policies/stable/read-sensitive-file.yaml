@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Read sensitive file untrusted" (falco_rules.yaml, stable, falcosecurity/rules, Apache-2.0).
+# The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
+# (see ../NOTICE). Coverage against the Falco rule: partial. Pods only (Falco also watches the host, with a long list of trusted host programs); any open counts, not only opens for reading.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: read-sensitive-file
+spec:
+  kprobes:
+    - call: security_file_open
+      syscall: false
+      message: "Sensitive file opened in a container"
+      tags: ["falco-port", "maturity_stable", "mitre_credential_access", "T1555"]
+      args:
+        - index: 0
+          type: file
+      selectors:
+        - matchNamespaces:
+            - namespace: Pid
+              operator: NotIn
+              values: [host_ns]
+          # sensitive_file_names and the directories of sensitive_files, from Falco.
+          matchArgs:
+            - index: 0
+              operator: Prefix
+              values:
+                - /etc/shadow
+                - /etc/sudoers
+                - /etc/pam.conf
+                - /etc/security/pwquality.conf
+                - /etc/pam.d/
+          # Falco's untrusted list, cut to what runs inside containers: package managers and user management.
+          matchBinaries:
+            - operator: NotPostfix
+              values: ["/dpkg", "/apt", "/apt-get", "/rpm", "/dnf", "/yum", "/apk", "/useradd", "/usermod", "/groupadd", "/passwd", "/chpasswd"]
+          matchActions:
+            - action: Post

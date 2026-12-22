@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rules "Launch Suspicious Network Tool in Container" and "Launch Suspicious Network
+# Tool on Host" (falcosecurity/rules, Apache-2.0). The names are from Falco.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: network-tool-launched
+spec:
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "Network tool started"
+      tags: ["falco-port", "maturity_incubating", "mitre_execution", "T1059"]
+      selectors:
+        - matchBinaries:
+            - operator: Postfix
+              values: ["/nc", "/ncat", "/netcat", "/nmap", "/dig", "/tcpdump", "/tshark", "/ngrep", "/telnet", "/mitmproxy", "/socat", "/zmap"]
+          matchActions:
+            - action: Post

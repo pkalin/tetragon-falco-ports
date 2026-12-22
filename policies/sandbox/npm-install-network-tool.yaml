@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Network Tool Executed During NPM Package Install" (falcosecurity/rules,
+# Apache-2.0). npm, yarn and pnpm are scripts, and Tetragon sees their interpreter, node. followChildren covers
+# every generation, but takes full paths only. Needs --parents-map-enabled.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: npm-install-network-tool
+spec:
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "Network tool started below a Node.js package manager"
+      tags: ["falco-port", "maturity_sandbox", "mitre_execution", "T1195.002"]
+      selectors:
+        - matchNamespaces:
+            - namespace: Pid
+              operator: NotIn
+              values: [host_ns]
+          matchBinaries:
+            - operator: Postfix
+              values: ["/nc", "/ncat", "/netcat", "/nmap", "/dig", "/tcpdump", "/tshark", "/ngrep", "/telnet", "/mitmproxy", "/socat", "/zmap"]
+          matchParentBinaries:
+            - operator: In
+              values: ["/usr/bin/node", "/usr/local/bin/node", "/usr/bin/nodejs", "/usr/bin/bun", "/usr/local/bin/bun"]
+              followChildren: true
+          matchActions:
+            - action: Post

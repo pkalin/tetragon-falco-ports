@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Run shell untrusted" (falcosecurity/rules, Apache-2.0). Shell and server names
+# are from Falco. Needs --parents-map-enabled.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: run-shell-untrusted
+spec:
+  kprobes:
+    - call: proc_exec_connector
+      syscall: false
+      message: "Shell started by a server program"
+      tags: ["falco-port", "maturity_stable", "mitre_execution", "T1059.004"]
+      selectors:
+        - matchBinaries:
+            - operator: Postfix
+              values: ["/ash", "/bash", "/csh", "/ksh", "/sh", "/tcsh", "/zsh", "/dash"]
+          matchParentBinaries:
+            - operator: Postfix
+              values: ["/nginx", "/httpd", "/httpd-foreground", "/lighttpd", "/apache", "/apache2", "/mysqld", "/postgres", "/sqlplus", "/couchdb", "/memcached", "/redis-server", "/rabbitmq-server", "/mongod", "/sendmail", "/sendmail-msp", "/postfix", "/procmail", "/exim4", "/pickup", "/showq", "/mailq", "/dovecot", "/imap-login", "/imap", "/pop3-login", "/dovecot-lda", "/pop3", "/fluentd", "/flanneld", "/splunkd", "/consul", "/smbd"]
+          matchActions:
+            - action: Post

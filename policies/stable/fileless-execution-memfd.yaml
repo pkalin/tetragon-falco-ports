@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Fileless execution via memfd_create" (falcosecurity/rules, Apache-2.0). A memfd
+# has no path, but its directory entry is named memfd:<name>. runc runs itself from a memfd and is left out, as in
+# Falco.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: fileless-execution-memfd
+spec:
+  kprobes:
+    - call: security_bprm_check
+      syscall: false
+      message: "Program executed from a memfd"
+      tags: ["falco-port", "maturity_stable", "mitre_defense_evasion", "T1620"]
+      args:
+        - index: 0
+          type: string
+          resolve: file.f_path.dentry.d_name.name
+      selectors:
+        - matchArgs:
+            - index: 0
+              operator: Prefix
+              values: ["memfd:"]
+          matchBinaries:
+            - operator: NotPostfix
+              values: ["/runc", "/crun"]
+          matchActions:
+            - action: Post

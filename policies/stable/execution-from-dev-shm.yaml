@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+# Tetragon port of the Falco rule "Execution from /dev/shm" (falco_rules.yaml, stable, falcosecurity/rules, Apache-2.0).
+# The condition is rewritten as in-kernel selectors; lists marked "from Falco" are taken from that ruleset
+# (see ../NOTICE). Coverage against the Falco rule: partial. Binaries run from /dev/shm match. A script handed to an interpreter does not (sh /dev/shm/x.sh): the file executed is the shell, and Falco sees the path in its arguments.
+apiVersion: cilium.io/v1alpha1
+kind: TracingPolicy
+metadata:
+  name: execution-from-dev-shm
+spec:
+  kprobes:
+    - call: security_bprm_check
+      syscall: false
+      message: "Binary executed from /dev/shm"
+      tags: ["falco-port", "maturity_stable", "mitre_execution", "T1059.004"]
+      args:
+        - index: 0
+          type: linux_binprm
+      selectors:
+        # Host and containers, like the Falco rule.
+        - matchArgs:
+            - index: 0
+              operator: Prefix
+              values: ["/dev/shm/"]
+          matchActions:
+            - action: Post

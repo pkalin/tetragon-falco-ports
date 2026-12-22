@@ -29,7 +29,7 @@ helm upgrade --install falco falco --repo https://falcosecurity.github.io/charts
   --kube-context "$ctx" -n falco --create-namespace --wait --timeout 5m \
   --set driver.kind=modern_ebpf --set tty=true --set falco.json_output=true --set falco.rule_matching=all
 
-kubectl --context "$ctx" apply -f policies/ -f triggers/pod.yaml
+kubectl --context "$ctx" apply -R -f policies/ -f triggers/pod.yaml
 kubectl --context "$ctx" -n sectest-tetragon wait --for=condition=Ready pod/trigger --timeout=3m
 # Every policy must be loaded in the kernel, not just accepted by the API server.
 for _ in $(seq 30); do
