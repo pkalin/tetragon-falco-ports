@@ -1,5 +1,19 @@
 # Results
 
+## Cost of the policies on opening files, 2026-12-22
+
+`tools/bench.py` in the trigger pod, three runs each, medians in microseconds. The batch is `files-read`, ten policies. No policy matches the files it opens.
+
+| | Without policies | With `files-read` | Without again |
+| --- | --- | --- | --- |
+| Open for reading | 4.30 to 4.35 | 21.46 to 21.93 | 4.14 to 4.28 |
+| Open for writing | 3.64 to 3.71 | 19.95 to 20.61 | 3.47 to 3.61 |
+| Start a program | 417 to 442 | 493 to 665 | 378 to 424 |
+
+`stat`, which no policy hooks, stayed between 2.38 and 2.51 throughout. So the batch adds about 17 microseconds to every open in a pod, or 1.7 seconds of CPU time to a job that opens 100,000 files. A process of the host was not measured. The agent used up to 301 MiB, from 154, and reported no missed probes or lost events.
+
+This was one node of a cluster with little to do. `files-write` has not been measured.
+
 ## Privileged containers and the host, 2026-12-22
 
 The batches `privileged` and `files-privileged`, 11 policies: [22 of 22 cases passed](../results/2026-12-22-privileged.tsv). `container-run-as-root` took a second run, because the Falco rule it is compared with is off by default and had not been switched on.

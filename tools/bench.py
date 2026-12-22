@@ -2,8 +2,9 @@
 
   kubectl -n sectest-tetragon exec -i trigger -- python3 - < tools/bench.py
 
-Run it three times without policies, with a batch loaded, and without again, in a pod without a CPU limit. Compare the medians, and take the difference between
-the two runs without policies as the error. It uses one core and writes only below /tmp.
+Run it three times without policies, with a batch loaded, and without again, in a pod without a CPU limit. Compare the
+medians, and take the difference between the two sets without policies as the error. It uses one core and writes only
+below /tmp.
 """
 import json
 import os
