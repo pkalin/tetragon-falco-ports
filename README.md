@@ -1,5 +1,8 @@
 # Falco rules as Tetragon policies
 
+[![CI](https://github.com/pkalin/tetragon-falco-ports/actions/workflows/ci.yml/badge.svg)](https://github.com/pkalin/tetragon-falco-ports/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/pkalin/tetragon-falco-ports/badge)](https://scorecard.dev/viewer/?uri=github.com/pkalin/tetragon-falco-ports)
+
 88 [Tetragon](https://tetragon.io/) TracingPolicies. 87 are ports of [Falco](https://falco.org/) rules, one is an addition. Each has a script that sets it off, a harmless lookalike that must not, and a note on how close it comes to the Falco rule.
 
 Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 91 of the 95 rules are ported, and 4 have a reason.

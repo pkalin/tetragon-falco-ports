@@ -2,5 +2,9 @@ version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: weekly
+    schedule: {interval: weekly, day: monday}
+    cooldown: {default-days: 5}
+    commit-message: {prefix: ci, include: scope}
+    groups:
+      actions:
+        patterns: ["*"]
