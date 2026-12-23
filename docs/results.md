@@ -1,5 +1,17 @@
 # Results
 
+## First run on GitHub, 2026-12-23
+
+**188 of 195 cases passed on kind on a GitHub runner. The other seven came from the test setup, not from a policy.** Four triggers failed, and three lookalikes counted as failed because their trigger was not seen.
+
+| Trigger | Cause | Fix in `hack/kind-up.sh` |
+| --- | --- | --- |
+| `launch-sensitive-mount`, `user-management-on-host` | The Tetragon chart leaves events without a namespace out of the JSON log by default | `exportDenyList` keeps only the health checks |
+| `system-user-interactive` | Falco read the `/proc` of the kind node, not the one of the machine, and had no name for the user. The policy itself reported all 6 events | Falco gets the machine's `/proc` |
+| `web-server-suspicious-child` | Most likely log rotation: Tetragon had no event at all in that window, while Falco had 13. The kubelet starts a new log at 10 MiB, and `kubectl logs` then misses what came before | `containerLogMaxSize: 1Gi` |
+
+With these fixes the four triggers and their lookalikes passed on kind on Ubuntu 24.04 with kernel 6.8 on arm64. That kernel has no `SubString`, so `directory-traversal-read` and `create-hidden-file` did not load there.
+
 ## A second cluster, 2026-12-23
 
 **Nine of the ten `files-read` policies ran for eight and a half minutes on seven nodes. The tenth, `host-path-access-in-container`, was taken out after it flooded.** The cluster was idle and runs Tetragon 1.8.0 on kernel 7.0.
