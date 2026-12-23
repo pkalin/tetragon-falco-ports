@@ -1,12 +1,18 @@
 # SPDX-License-Identifier: Apache-2.0
 # Tetragon port of the Falco rule "Container Access to Host Sensitive Paths" (falcosecurity/rules, Apache-2.0).
+# podSelector leaves out namespaces whose agents mount the host and read it all the time. Put your own monitoring and
+# security agents there, and only namespaces where nobody else can create pods: a pod in one of them is not seen.
 # The names of the runtimes are from Falco. The second argument is the mode of the open: 1 is read, 2 is write.
 apiVersion: cilium.io/v1alpha1
 kind: TracingPolicy
 metadata:
   name: host-path-access-in-container
 spec:
-  podSelector: {}
+  podSelector:
+    matchExpressions:
+      - key: "k8s:io.kubernetes.pod.namespace"
+        operator: NotIn
+        values: ["falco", "alloy"]
   kprobes:
     - call: security_file_open
       syscall: false

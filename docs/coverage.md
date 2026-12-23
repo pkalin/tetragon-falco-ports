@@ -103,7 +103,7 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 | [`drift-create-in-container`](../policies/sandbox/drift-create-in-container.yaml) | Container Drift Detected (open+create) | partial | Sees openat, not open, creat or openat2. |
 | [`gpu-device-in-container`](../policies/sandbox/gpu-device-in-container.yaml) | Container Accessing GPU Device | full | The same condition. Tested with a plain file, not with a GPU. |
 | [`gpu-management-tool-in-container`](../policies/sandbox/gpu-management-tool-in-container.yaml) | GPU Management Tool Run in Container | full | The same condition. |
-| [`host-path-access-in-container`](../policies/sandbox/host-path-access-in-container.yaml) | Container Access to Host Sensitive Paths | full | The same condition. |
+| [`host-path-access-in-container`](../policies/sandbox/host-path-access-in-container.yaml) | Container Access to Host Sensitive Paths | partial | The same condition, without the namespaces falco and alloy, whose agents read the host all the time. |
 | [`interactive-reconnaissance`](../policies/sandbox/interactive-reconnaissance.yaml) | Basic Interactive Reconnaissance | wider | Also reports a command that a script runs in the terminal. Falco wants the leader of a process group. |
 | [`interpreter-inbound`](../policies/sandbox/interpreter-inbound.yaml) | Interpreted procs inbound network activity | partial | Sees listen and accepted connections, not UDP. |
 | [`interpreter-outbound`](../policies/sandbox/interpreter-outbound.yaml) | Interpreted procs outbound network activity | partial | Sees connect() but not a UDP packet sent without it. |

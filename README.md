@@ -4,7 +4,7 @@
 
 Use it to see what a Falco rule turns into in Tetragon and what gets lost, or as a starting point for your own policies. It does not replace Falco's ruleset. The goal is a policy, or a reason why there is none, for every stable, incubating and sandbox rule: 91 of the 95 rules are ported, and 4 have a reason.
 
-Of the 87 ports, 29 use the same condition, 23 report more and 35 miss something. [docs/coverage.md](docs/coverage.md) has the reason for each, and the differences that hold for all of them. All 88 policies have passed their tests on Tetragon 1.8.0, see [docs/results.md](docs/results.md).
+Of the 87 ports, 28 use the same condition, 23 report more and 36 miss something. [docs/coverage.md](docs/coverage.md) has the reason for each, and the differences that hold for all of them. All 88 policies have passed their tests on Tetragon 1.8.0, see [docs/results.md](docs/results.md).
 
 ## Use
 
@@ -20,7 +20,7 @@ The folders follow Falco's rulesets: `stable`, `incubating` and `sandbox`, with 
 All policies only report (`action: Post`). Read these before you apply them to a cluster you care about:
 
 - 31 policies select pods with `podSelector`. Without Tetragon's [runtime hook](https://tetragon.io/docs/installation/runtime-hooks/) they do not see what a container does right after it starts, so a short-lived pod can go unnoticed. The hook in turn can keep pods from starting. [Our test](docs/results.md#start-of-a-container-2026-12-22) has both sides.
-- The 25 policies of the batches `files-read`, `files-write` and `files-privileged` in `ports.yaml` hook the opening of files on the whole node. Each of them adds 1 to 2 microseconds to every open, which takes 2 to 4 without them ([first cluster](docs/results.md#cost-of-the-policies-on-opening-files-2026-12-22), [second](docs/results.md#a-second-cluster-2026-12-23)). Load only the ones you need on a node that runs builds. `host-path-access-in-container` and `create-hidden-file` need exceptions for the agents and system services of your nodes: a monitoring agent alone set off the first one more than 100 times a second.
+- The 25 policies of the batches `files-read`, `files-write` and `files-privileged` in `ports.yaml` hook the opening of files on the whole node. Each of them adds 1 to 2 microseconds to every open, which takes 2 to 4 without them ([first cluster](docs/results.md#cost-of-the-policies-on-opening-files-2026-12-22), [second](docs/results.md#a-second-cluster-2026-12-23)). Load only the ones you need on a node that runs builds. `host-path-access-in-container` leaves out the namespaces `falco` and `alloy`: put those of your own agents that read the host in its `podSelector`, because one monitoring agent can set it off more than 100 times a second. `create-hidden-file` needs exceptions for the system services of your nodes.
 - `directory-traversal-read` and `create-hidden-file` need kernel 6.17 for the operator `SubString`.
 - `outbound-connection-not-allowlisted`, `k8s-api-from-container`, `connection-outside-subnet` and `unexpected-inbound-source` are templates. Put your own addresses, ports and namespaces in them.
 - When you change a policy, delete it and create it again. `kubectl apply` over an existing one sometimes left the new version silent.

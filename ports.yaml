@@ -457,8 +457,8 @@ modify-container-entrypoint:
 host-path-access-in-container:
   batch: files-read
   falco: {Container Access to Host Sensitive Paths: rules/falco-sandbox_rules.yaml}
-  coverage: full
-  why: The same condition.
+  coverage: partial
+  why: The same condition, without the namespaces falco and alloy, whose agents read the host all the time.
   fires: []
   events: 4
 gpu-device-in-container:
