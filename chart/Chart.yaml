@@ -1,0 +1,13 @@
+apiVersion: v2
+name: tetragon-falco-ports
+description: Falco rules as Tetragon TracingPolicies. Needs Tetragon 1.8 in the cluster.
+type: application
+# Set by the release from the tag.
+version: 0.1.0
+kubeVersion: ">=1.25.0-0"
+home: https://github.com/pkalin/tetragon-falco-ports
+sources:
+  - https://github.com/pkalin/tetragon-falco-ports
+keywords: [tetragon, falco, ebpf, runtime-security]
+annotations:
+  artifacthub.io/license: Apache-2.0

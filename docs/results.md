@@ -1,5 +1,9 @@
 # Results
 
+## Second run on GitHub, 2026-12-23
+
+**All 195 cases passed on kind on a GitHub runner**, with the fixes below: Tetragon 1.8.0 and the Falco chart 9.2.2 ([run](https://github.com/pkalin/tetragon-falco-ports/actions/runs/51293554922)).
+
 ## First run on GitHub, 2026-12-23
 
 **188 of 195 cases passed on kind on a GitHub runner. The other seven came from the test setup, not from a policy.** Four triggers failed, and three lookalikes counted as failed because their trigger was not seen.

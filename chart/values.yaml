@@ -1,0 +1,45 @@
+# Which folders of policies/ to install.
+categories:
+  stable: true
+  incubating: false
+  sandbox: false
+  deprecated: false
+  extra: false
+
+# The 25 policies that hook the opening of files on the whole node. Each adds 1 to 2 microseconds to every open. This
+# switch is for those in the categories above; a single one can be named under policies.
+openFilePolicies: false
+
+# Single policies by name, true or false. This wins over everything above.
+policies:
+  # Need kernel 6.17.
+  directory-traversal-read: false
+  create-hidden-file: false
+
+# Addresses, ports and namespaces of the policies that depend on your cluster. IPv4 ranges get their IPv6 form
+# (::ffff:) by themselves.
+settings:
+  # Reports connections of pods to the API server. Not installed while addresses is empty. Take the address of the
+  # service: kubectl get service kubernetes
+  k8s-api-from-container:
+    addresses: []
+  # Reports connections to and from addresses outside allowedRanges, for pods in these namespaces. Not installed while
+  # namespaces is empty.
+  connection-outside-subnet:
+    namespaces: []
+    allowedRanges: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, 0.0.0.0/32]
+  # Reports connections accepted from other addresses than these.
+  unexpected-inbound-source:
+    allowedRanges: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8, 0.0.0.0/32]
+  # Reports TCP connections of pods to other addresses than these, except to allowedPorts.
+  outbound-connection-not-allowlisted:
+    allowedRanges:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 127.0.0.0/8
+      - 100.64.0.0/10
+      - ::1/128
+      - fc00::/7
+      - fe80::/10
+    allowedPorts: [80, 443]
