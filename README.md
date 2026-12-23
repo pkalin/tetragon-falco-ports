@@ -27,11 +27,12 @@ All policies only report (`action: Post`). Read these before you apply them to a
 
 ## Test
 
-The triggers run in one unprivileged pod. Three of them fire Falco rules of priority Critical, so keep the namespace `sectest-tetragon` out of paging.
+Most triggers run in one unprivileged pod, those of the batches `privileged` and `files-privileged` in a privileged one. Three of them fire Falco rules of priority Critical, so keep the namespace `sectest-tetragon` out of paging.
 
 ```sh
-hack/kind-up.sh          # kind cluster with Falco, Tetragon, the policies and the trigger pod
-tools/run-triggers       # needs PyYAML; --no-falco to check Tetragon only
+hack/kind-up.sh          # kind cluster with Falco, Tetragon, the policies and the trigger pods
+export ON_HOST="docker exec falco-ports-control-plane sh -c"
+tools/run-triggers       # about an hour; needs PyYAML; --no-falco to check Tetragon only
 ```
 
 On an existing cluster, apply `policies/` and `triggers/pod.yaml` and point `--tetragon` and `--falco` at your agents. The test scenarios are in [docs/testing.md](docs/testing.md). The results so far, with the overhead of both agents, are in [docs/results.md](docs/results.md).

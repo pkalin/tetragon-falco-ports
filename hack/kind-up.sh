@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# A kind cluster with Falco, Tetragon, the policies and the trigger pod. Needs kind, helm and kubectl, and a Linux
+# A kind cluster with Falco, Tetragon, the policies and the trigger pods, the privileged one included. Needs kind, helm and kubectl, and a Linux
 # kernel with BTF. Versions come from hack/versions.env; LATEST=1 takes the newest charts instead.
 # Remove it with: kind delete cluster --name falco-ports
 set -euo pipefail
@@ -29,8 +29,10 @@ helm upgrade --install falco falco --repo https://falcosecurity.github.io/charts
   --kube-context "$ctx" -n falco --create-namespace --wait --timeout 5m \
   --set driver.kind=modern_ebpf --set tty=true --set falco.json_output=true --set falco.rule_matching=all
 
-kubectl --context "$ctx" apply -R -f policies/ -f triggers/pod.yaml
-kubectl --context "$ctx" -n sectest-tetragon wait --for=condition=Ready pod/trigger --timeout=3m
+kubectl --context "$ctx" apply -R -f policies/ -f triggers/pod.yaml -f triggers/privileged.yaml
+for ns in sectest-tetragon sectest-tetragon-privileged; do
+  kubectl --context "$ctx" -n "$ns" wait --for=condition=Ready pod/trigger --timeout=3m
+done
 # Every policy must be loaded in the kernel, not just accepted by the API server.
 for _ in $(seq 30); do
   list=$(kubectl --context "$ctx" -n kube-system exec ds/tetragon -c tetragon -- tetra tracingpolicy list)
