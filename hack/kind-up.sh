@@ -33,11 +33,17 @@ kubectl --context "$ctx" apply -R -f policies/ -f triggers/pod.yaml -f triggers/
 for ns in sectest-tetragon sectest-tetragon-privileged; do
   kubectl --context "$ctx" -n "$ns" wait --for=condition=Ready pod/trigger --timeout=3m
 done
-# Every policy must be loaded in the kernel, not just accepted by the API server.
-for _ in $(seq 30); do
+# Every policy must be loaded in the kernel, not just accepted by the API server. Tetragon loads them one after
+# another, more than a second each on a small machine.
+want=$(find policies -name '*.yaml' | wc -l)
+for _ in $(seq 120); do
   list=$(kubectl --context "$ctx" -n kube-system exec ds/tetragon -c tetragon -- tetra tracingpolicy list)
-  [ "$(grep -c ' enabled ' <<< "$list")" -lt "$(find policies -name '*.yaml' | wc -l)" ] || exit 0
-  sleep 2
+  [ "$(grep -c ' enabled ' <<< "$list")" -lt "$want" ] || exit 0
+  if grep -E ' (load_)?error ' <<< "$list" >&2; then
+    echo "these policies did not load" >&2
+    exit 1
+  fi
+  sleep 5
 done
 printf 'not every policy is enabled:\n%s\n' "$list" >&2
 exit 1
