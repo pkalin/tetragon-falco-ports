@@ -10,10 +10,15 @@ ctx=kind-falco-ports
 tetragon=(--version "$TETRAGON_CHART") falco=(--version "$FALCO_CHART")
 if [ "${LATEST:-}" = 1 ]; then tetragon=() falco=(); fi
 
-# Tetragon reads the host's /proc, not the one of the kind node.
+# Tetragon reads the host's /proc, not the one of the kind node. The kubelet starts a new log file at 10 MiB by
+# default, which Tetragon fills in about 15 minutes, and kubectl logs reads only the newest file.
 kind create cluster --name falco-ports --image "$KIND_NODE_IMAGE" --config - <<'YAML'
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
+kubeadmConfigPatches:
+  - |
+    kind: KubeletConfiguration
+    containerLogMaxSize: 1Gi
 nodes:
   - role: control-plane
     extraMounts:
@@ -21,13 +26,21 @@ nodes:
         containerPath: /procHost
 YAML
 
+# The chart leaves out events without a namespace by default: those of the host, and those of runc before a container
+# has its pod. They are exported here.
 helm upgrade --install tetragon tetragon --repo https://helm.cilium.io "${tetragon[@]}" \
   --kube-context "$ctx" -n kube-system --wait --timeout 5m \
   --set tetragon.hostProcPath=/procHost --set tetragon.enableProcessCred=true \
-  --set-string tetragon.extraArgs.parents-map-enabled=true
+  --set-string tetragon.extraArgs.parents-map-enabled=true \
+  --set-string 'tetragon.exportDenyList=\{"health_check":true\}'
 helm upgrade --install falco falco --repo https://falcosecurity.github.io/charts "${falco[@]}" \
   --kube-context "$ctx" -n falco --create-namespace --wait --timeout 5m \
   --set driver.kind=modern_ebpf --set tty=true --set falco.json_output=true --set falco.rule_matching=all
+# Falco too must see the host's /proc. With the one of the node it finds no process, and users have no name. The
+# chart has no value for the path.
+kubectl --context "$ctx" -n falco patch daemonset falco --patch \
+  '{"spec": {"template": {"spec": {"volumes": [{"name": "proc-fs", "hostPath": {"path": "/procHost"}}]}}}}'
+kubectl --context "$ctx" -n falco rollout status daemonset/falco --timeout=5m
 
 kubectl --context "$ctx" apply -R -f policies/ -f triggers/pod.yaml -f triggers/privileged.yaml
 for ns in sectest-tetragon sectest-tetragon-privileged; do

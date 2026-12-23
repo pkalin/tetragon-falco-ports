@@ -35,11 +35,16 @@ For F, run `tools/bench.py` in the trigger pod without policies, with one batch 
 tools/run-triggers --batch wave-1 --all-rules --out results/run.tsv
 ```
 
+## Log rotation
+
+The runner reads events with `kubectl logs`, which sees only the newest log file of a container. The kubelet starts a new one at 10 MiB by default, and Tetragon wrote that much in about 15 minutes of tests. A case that runs at that moment loses its events and fails with 0 reported. Raise `containerLogMaxSize` of the kubelet, as `hack/kind-up.sh` does, or run a failed case again with `--only`.
+
 ## Privileged batches
 
 All other triggers run in one ordinary pod. These two batches also need:
 
 - `triggers/privileged.yaml`, a namespace that allows everything and a privileged pod in it. Root in that pod is root on the node, so use a cluster you can throw away and delete the namespace after the test.
+- `tetragon.exportDenyList` without the empty namespace, as in the README. The default of the chart drops the events of the host.
 - `ON_HOST`, a command that runs its arguments as root on a node, such as `ssh root@node`. Only `user-management-on-host` uses it, to run `chage --help`.
 
 Two scripts start the privileged pod again. Others start unprivileged pods that end after two seconds, one of them with `/etc` of the node mounted read-only. No script opens a device or writes to the node.
