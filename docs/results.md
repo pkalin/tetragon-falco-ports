@@ -19,6 +19,20 @@ The agents had just been restarted. Each used at most 362 to 426 MiB in the minu
 
 Not measured: `files-write`, and the number of events while builds run.
 
+## Exceptions for host-path-access-in-container, 2026-12-23
+
+**With the namespaces `falco` and `alloy` left out, the policy went from 478 events in three minutes to none, and still reported its trigger.** Two nodes of the first cluster, Tetragon 1.8.0.
+
+| Policy | Window | Events |
+| --- | --- | --- |
+| `podSelector: {}` | 3 minutes | 478, all from `/usr/bin/falco`, nearly all reads of `/host/proc/N/task/N/comm` |
+| Without the namespaces `falco` and `alloy` | 3 minutes | 0 |
+| The same, during `tools/run-triggers` | | 4 from the trigger, 2 from `/usr/bin/cilium-agent` |
+
+The trigger and the negative case passed. The Falco events carried no pod or namespace. Falco had started before the agent, which may be why. The `podSelector` left them out all the same. To find what sets off this policy, count by program: a count by namespace misses such events.
+
+`cilium-agent` runs in `kube-system`, which is not in the list: anything else that runs there would go unseen too. The cluster has no Alloy, so that exception is not tested.
+
 ## Cost of the policies on opening files, 2026-12-22
 
 **Each policy adds 1.6 to 2 microseconds to every open in a pod**, whether it matches or not. An open without policies takes about 4.
