@@ -1,5 +1,24 @@
 # Results
 
+## A second cluster, 2026-12-23
+
+**Nine of the ten `files-read` policies ran for eight and a half minutes on seven nodes. The tenth, `host-path-access-in-container`, was taken out after it flooded.** The cluster was idle and runs Tetragon 1.8.0 on kernel 7.0.
+
+`tools/bench.py` in the trigger pod on one node, medians in microseconds, three runs each:
+
+| Loaded | Open for reading | Open for writing | `stat` | Start a program |
+| --- | --- | --- | --- | --- |
+| No policies | 1.83 to 1.85 | 1.58 to 1.62 | 1.20 to 1.22 | 354 to 393 |
+| `files-read` without `host-path-access-in-container`, 9 policies | 12.62 to 12.85 | 11.56 to 11.74 | 1.21 to 1.24 | 482 to 504 |
+
+That is 1.2 microseconds per policy and open for reading, against 1.6 to 2 on the first cluster. A job that opens 100,000 files needs about 1.1 seconds more of CPU time.
+
+The agents had just been restarted. Each used at most 362 to 426 MiB in the minutes after loading and 211 to 239 MiB in the last two and a half. How much of the first figure is the start of the agent was not measured. The counters of lost events and missed probes on one node were 0 two and a half minutes after loading and were not saved later. The restart counters were not saved. The memory of all seven, sampled every ten seconds, only went down after the first minutes and shows no new start. CPU peaked at 199 to 527 millicores while the policies loaded.
+
+`host-path-access-in-container` reported 1613 events in 10 seconds and 1137 in the next check. In the counters of one agent, 1449 of its events came from Grafana Alloy and 32 from Falco, which both read files of the host. The agent then passed the memory stop of the test, 576 MiB. It had been up for 31 hours and was close to that before, so this says nothing about the cost of the policies.
+
+Not measured: `files-write`, and the number of events while builds run.
+
 ## Cost of the policies on opening files, 2026-12-22
 
 **Each policy adds 1.6 to 2 microseconds to every open in a pod**, whether it matches or not. An open without policies takes about 4.
