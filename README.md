@@ -14,7 +14,8 @@ Of the 87 ports, 28 use the same condition, 23 report more and 36 miss something
 You need Kubernetes and Tetragon 1.8. `npm-install-network-tool` also needs `--parents-map-enabled`:
 
 ```sh
-helm install tetragon cilium/tetragon -n kube-system --set-string tetragon.extraArgs.parents-map-enabled=true
+helm install tetragon cilium/tetragon -n kube-system --set-string tetragon.extraArgs.parents-map-enabled=true \
+  --set-string 'tetragon.exportDenyList=\{"health_check":true\}'
 kubectl apply -R -f policies/          # or one category: -f policies/stable/
 ```
 
@@ -22,6 +23,7 @@ The folders follow Falco's rulesets: `stable`, `incubating` and `sandbox`, with 
 
 All policies only report (`action: Post`). Read these before you apply them to a cluster you care about:
 
+- The chart of Tetragon 1.8.0 leaves events without a namespace, and those of `cilium` and `kube-system`, out of the JSON log. Events of the host have no namespace, so `user-management-on-host` and `launch-sensitive-mount` seem silent with the default. The `exportDenyList` above lets them through; expect more events.
 - 31 policies select pods with `podSelector`. Without Tetragon's [runtime hook](https://tetragon.io/docs/installation/runtime-hooks/) they do not see what a container does right after it starts, so a short-lived pod can go unnoticed. The hook in turn can keep pods from starting. [Our test](docs/results.md#start-of-a-container-2026-12-22) has both sides.
 - The 25 policies of the batches `files-read`, `files-write` and `files-privileged` in `ports.yaml` hook the opening of files on the whole node. Each of them adds 1 to 2 microseconds to every open, which takes 2 to 4 without them ([first cluster](docs/results.md#cost-of-the-policies-on-opening-files-2026-12-22), [second](docs/results.md#a-second-cluster-2026-12-23)). Load only the ones you need on a node that runs builds. `host-path-access-in-container` leaves out the namespaces `falco` and `alloy`: put those of your own agents that read the host in its `podSelector`, because one monitoring agent can set it off more than 100 times a second. `create-hidden-file` needs exceptions for the system services of your nodes.
 - `directory-traversal-read` and `create-hidden-file` need kernel 6.17 for the operator `SubString`.
