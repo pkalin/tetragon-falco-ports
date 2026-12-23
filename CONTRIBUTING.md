@@ -8,4 +8,4 @@ The chart in `chart/` reads the policies through a symbolic link, so a new polic
 
 CI starts a kind cluster and runs every trigger, lookalike and known miss, which takes about 45 minutes. `hack/kind-up.sh` and `tools/run-triggers` do the same on a Linux machine. Every new policy needs a trigger and a lookalike.
 
-For a release, a pull request sets `version` in chart/Chart.yaml and adds the section to CHANGELOG.md. After the merge, a tag `v<version>` on `main` pushes the signed chart to `ghcr.io/pkalin/charts` and creates the GitHub release with that section.
+For a release, a pull request sets `version` in chart/Chart.yaml and adds the section to CHANGELOG.md. `git cliff --unreleased --tag v<version>` drafts it from the commits; rewrite it for people who use the policies. After the merge, a tag `v<version>` on `main` pushes the signed chart to `ghcr.io/pkalin/charts` and creates the GitHub release with that section.

@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: pip install --only-binary=:all: --require-hashes -r hack/pyyaml-requirements.txt
+      - run: pip install --only-binary pyyaml --require-hashes -r hack/pyyaml-requirements.txt
       - run: tools/check
       - run: shellcheck -x -P SCRIPTDIR hack/*.sh triggers/*.sh negative/*.sh misses/*.sh
       - run: helm lint --strict chart
@@ -44,7 +44,7 @@ jobs:
           repository: falcosecurity/rules
           path: falco-rules
           persist-credentials: false
-      - run: pip install --only-binary=:all: --require-hashes -r hack/pyyaml-requirements.txt
+      - run: pip install --only-binary pyyaml --require-hashes -r hack/pyyaml-requirements.txt
       - run: tools/check --upstream falco-rules
 
   # The pinned versions on a push or pull request, the latest charts on a schedule.
@@ -55,7 +55,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: pip install --only-binary=:all: --require-hashes -r hack/pyyaml-requirements.txt
+      - run: pip install --only-binary pyyaml --require-hashes -r hack/pyyaml-requirements.txt
       - run: hack/kind-up.sh
         env:
           LATEST: ${{ github.event_name == 'schedule' && '1' || '' }}
