@@ -1,0 +1,16 @@
+# Every policy, as the files in policies/ are. For the tests in this repository.
+categories:
+  stable: true
+  incubating: true
+  sandbox: true
+  deprecated: true
+  extra: true
+openFilePolicies: true
+policies:
+  directory-traversal-read: true
+  create-hidden-file: true
+settings:
+  k8s-api-from-container:
+    addresses: [10.96.0.1/32]
+  connection-outside-subnet:
+    namespaces: [sectest-tetragon]

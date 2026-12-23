@@ -16,8 +16,10 @@ You need Kubernetes and Tetragon 1.8. `npm-install-network-tool` also needs `--p
 ```sh
 helm install tetragon cilium/tetragon -n kube-system --set-string tetragon.extraArgs.parents-map-enabled=true \
   --set-string 'tetragon.exportDenyList=\{"health_check":true\}'
-kubectl apply -R -f policies/          # or one category: -f policies/stable/
+helm install falco-ports oci://ghcr.io/pkalin/charts/tetragon-falco-ports --version 0.1.0
 ```
+
+The chart installs 18 of the 24 `stable` policies. The other categories, single policies, and the addresses, ports and namespaces of the templates are values, see [chart/README.md](chart/README.md). Without Helm, take the files of a release tag: `kubectl apply -f policies/stable/`.
 
 The folders follow Falco's rulesets: `stable`, `incubating` and `sandbox`, with `deprecated` for a rule Falco has retired and `extra` for a policy without a Falco rule. A policy for rules of two rulesets is in the more mature one. Every ported policy also has Falco's tag, such as `maturity_stable`, so events can be filtered by it.
 
@@ -26,8 +28,8 @@ All policies only report (`action: Post`). Read these before you apply them to a
 - The chart of Tetragon 1.8.0 leaves events without a namespace, and those of `cilium` and `kube-system`, out of the JSON log. Events of the host have no namespace, so `user-management-on-host` and `launch-sensitive-mount` seem silent with the default. The `exportDenyList` above lets them through; expect more events.
 - 31 policies select pods with `podSelector`. Without Tetragon's [runtime hook](https://tetragon.io/docs/installation/runtime-hooks/) they do not see what a container does right after it starts, so a short-lived pod can go unnoticed. The hook in turn can keep pods from starting. [Our test](docs/results.md#start-of-a-container-2026-12-22) has both sides.
 - The 25 policies of the batches `files-read`, `files-write` and `files-privileged` in `ports.yaml` hook the opening of files on the whole node. Each of them adds 1 to 2 microseconds to every open, which takes 2 to 4 without them ([first cluster](docs/results.md#cost-of-the-policies-on-opening-files-2026-12-22), [second](docs/results.md#a-second-cluster-2026-12-23)). Load only the ones you need on a node that runs builds. `host-path-access-in-container` leaves out the namespaces `falco` and `alloy`: put those of your own agents that read the host in its `podSelector`, because one monitoring agent can set it off more than 100 times a second. `create-hidden-file` needs exceptions for the system services of your nodes.
-- `directory-traversal-read` and `create-hidden-file` need kernel 6.17 for the operator `SubString`.
-- `outbound-connection-not-allowlisted`, `k8s-api-from-container`, `connection-outside-subnet` and `unexpected-inbound-source` are templates. Put your own addresses, ports and namespaces in them.
+- `directory-traversal-read` and `create-hidden-file` need kernel 6.17 for the operator `SubString`. The chart leaves them out by default.
+- `outbound-connection-not-allowlisted`, `k8s-api-from-container`, `connection-outside-subnet` and `unexpected-inbound-source` are templates. Put your own addresses, ports and namespaces in them, or in the values of the chart.
 - When you change a policy, delete it and create it again. `kubectl apply` over an existing one sometimes left the new version silent.
 
 ## Test

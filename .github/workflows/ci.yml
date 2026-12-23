@@ -24,9 +24,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: pip install pyyaml==6.0.3
+      - run: pip install --only-binary pyyaml --require-hashes -r hack/pyyaml-requirements.txt
       - run: tools/check
       - run: shellcheck -x -P SCRIPTDIR hack/*.sh triggers/*.sh negative/*.sh misses/*.sh
+      - run: helm lint --strict chart
       - run: python3 -m unittest discover -s tools
 
   # On a schedule: have the ported Falco rules changed since upstream.lock.json?
@@ -43,7 +44,7 @@ jobs:
           repository: falcosecurity/rules
           path: falco-rules
           persist-credentials: false
-      - run: pip install pyyaml==6.0.3
+      - run: pip install --only-binary pyyaml --require-hashes -r hack/pyyaml-requirements.txt
       - run: tools/check --upstream falco-rules
 
   # The pinned versions on a push or pull request, the latest charts on a schedule.
@@ -54,7 +55,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: pip install pyyaml==6.0.3
+      - run: pip install --only-binary pyyaml --require-hashes -r hack/pyyaml-requirements.txt
       - run: hack/kind-up.sh
         env:
           LATEST: ${{ github.event_name == 'schedule' && '1' || '' }}
@@ -67,6 +68,20 @@ jobs:
           name: triggers
           path: run.tsv
           if-no-files-found: ignore
+
+  # Install, upgrade and remove the chart on a cluster of its own.
+  chart:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: hack/kind-up.sh
+        env:
+          TETRAGON_ONLY: "1"
+          LATEST: ${{ github.event_name == 'schedule' && '1' || '' }}
+      - run: hack/test-chart.sh
 
   secret-scan:
     name: Secret scan
@@ -132,7 +147,7 @@ jobs:
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [check, upstream, triggers, secret-scan, workflow-lint, dependency-review]
+    needs: [check, upstream, triggers, chart, secret-scan, workflow-lint, dependency-review]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

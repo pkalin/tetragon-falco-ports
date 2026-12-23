@@ -1,0 +1,6 @@
+The policies only report. Check that Tetragon loaded them, on every node:
+
+  kubectl -n kube-system exec ds/tetragon -c tetragon -- tetra tracingpolicy list
+
+Events are in the log of the container export-stdout of the Tetragon pods. By default the Tetragon chart leaves out events
+of the host, see {{ .Chart.Home }}#use.

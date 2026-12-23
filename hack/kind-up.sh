@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # A kind cluster with Falco, Tetragon, the policies and the trigger pods, the privileged one included. Needs kind, helm and kubectl, and a Linux
-# kernel with BTF. Versions come from hack/versions.env; LATEST=1 takes the newest charts instead.
+# kernel with BTF. Versions come from hack/versions.env; LATEST=1 takes the newest charts instead. TETRAGON_ONLY=1
+# stops after Tetragon and the unprivileged trigger pod, for hack/test-chart.sh.
 # Remove it with: kind delete cluster --name falco-ports
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -33,6 +34,10 @@ helm upgrade --install tetragon tetragon --repo https://helm.cilium.io "${tetrag
   --set tetragon.hostProcPath=/procHost --set tetragon.enableProcessCred=true \
   --set-string tetragon.extraArgs.parents-map-enabled=true \
   --set-string 'tetragon.exportDenyList=\{"health_check":true\}'
+if [ "${TETRAGON_ONLY:-}" = 1 ]; then
+  kubectl --context "$ctx" apply -f triggers/pod.yaml
+  exec kubectl --context "$ctx" -n sectest-tetragon wait --for=condition=Ready pod/trigger --timeout=3m
+fi
 helm upgrade --install falco falco --repo https://falcosecurity.github.io/charts "${falco[@]}" \
   --kube-context "$ctx" -n falco --create-namespace --wait --timeout 5m \
   --set driver.kind=modern_ebpf --set tty=true --set falco.json_output=true --set falco.rule_matching=all

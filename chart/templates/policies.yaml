@@ -1,0 +1,36 @@
+{{- $ports := .Files.Get "ports.yaml" | fromYaml }}
+{{- range $name, $_ := .Values.policies }}
+  {{- if not (hasKey $ports $name) }}{{ fail (printf "policies.%s: there is no such policy" $name) }}{{ end }}
+{{- end }}
+{{- range $path, $_ := .Files.Glob "policies/*/*.yaml" }}
+{{- $name := base $path | trimSuffix ".yaml" }}
+{{- if eq "true" (include "ports.enabled" (dict "root" $ "ports" $ports "name" $name "category" (dir $path | base))) }}
+{{- $text := $.Files.Get $path }}
+---
+{{- if hasKey $.Values.settings $name }}
+{{- $settings := index $.Values.settings $name }}
+{{- $policy := fromYaml $text }}
+{{- if eq $name "k8s-api-from-container" }}
+  {{- range $hook := $policy.spec.kprobes }}
+    {{- $_ := set (index (index $hook.selectors 0).matchArgs 1) "values" (include "ports.ranges" $settings.addresses | fromJsonArray) }}
+  {{- end }}
+{{- else if eq $name "outbound-connection-not-allowlisted" }}
+  {{- $args := (index (index $policy.spec.kprobes 0).selectors 0).matchArgs }}
+  {{- $values := list }}
+  {{- range $settings.allowedPorts }}{{ $values = append $values (int . | toString) }}{{ end }}
+  {{- $_ := set (index $args 0) "values" (include "ports.ranges" $settings.allowedRanges | fromJsonArray) }}
+  {{- $_ := set (index $args 1) "values" $values }}
+{{- else }}
+  {{- if eq $name "connection-outside-subnet" }}
+    {{- $_ := set (index $policy.spec.podSelector.matchExpressions 0) "values" $settings.namespaces }}
+  {{- end }}
+  {{- range $hook := $policy.spec.kprobes }}
+    {{- $_ := set (index (index $hook.selectors 0).matchArgs 1) "values" (include "ports.ranges" $settings.allowedRanges | fromJsonArray) }}
+  {{- end }}
+{{- end }}
+{{ toYaml $policy }}
+{{- else }}
+{{ $text | trim }}
+{{- end }}
+{{- end }}
+{{- end }}
