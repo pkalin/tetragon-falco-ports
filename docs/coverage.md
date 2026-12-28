@@ -17,7 +17,7 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 | Category | Falco rules | Ported |
 | --- | --- | --- |
 | stable | 25 | 25 |
-| incubating | 31 | 29 |
+| incubating | 32 | 29 |
 | sandbox | 39 | 37 |
 
 ## Not ported
@@ -28,6 +28,8 @@ Generated from ports.yaml by `tools/check --write`. The categories are Falco's r
 | Launch Disallowed Container | A policy can select containers by image, but like `podSelector` that misses the start of the container. An admission policy fits better. |
 | Potential Local Privilege Escalation via Environment Variables Misuse | Needs the environment of the new program, where `GLIBC_TUNABLES` can be anywhere. A string filter ends at the first variable. |
 | Program run with disallowed http proxy env | Needs the environment of the new program. A string filter ends at the first variable. |
+
+Still open: Modify Python Startup Hook File.
 
 ## Stable
 
