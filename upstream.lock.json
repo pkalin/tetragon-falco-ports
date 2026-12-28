@@ -1,5 +1,5 @@
 {
-  "ref": "falco-rules-5.2.0",
+  "ref": "e7b066bfbc8d81226ca5fa3e95ffd4dee38a2428",
   "rules": {
     "Adding ssh keys to authorized_keys": {
       "file": "rules/falco-incubating_rules.yaml",
@@ -204,6 +204,10 @@
     "Modify Container Entrypoint": {
       "file": "rules/falco-sandbox_rules.yaml",
       "sha256": "f9b9576e5377eee057d5de1237f66dc2ee6da1ef37d99c58220a30cfbb71cf0d"
+    },
+    "Modify Python Startup Hook File": {
+      "file": "rules/falco-incubating_rules.yaml",
+      "sha256": "e7360f9fc70f23b5f4720ba0ca7c6eb4b83e78918e04993e431cd1ff865637b9"
     },
     "Modify Shell Configuration File": {
       "file": "rules/falco-incubating_rules.yaml",
