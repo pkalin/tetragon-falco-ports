@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/pkalin/tetragon-falco-ports/actions/workflows/ci.yml/badge.svg)](https://github.com/pkalin/tetragon-falco-ports/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/pkalin/tetragon-falco-ports/badge)](https://scorecard.dev/viewer/?uri=github.com/pkalin/tetragon-falco-ports)
+[![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/tetragon-falco-ports)](https://artifacthub.io/packages/search?repo=tetragon-falco-ports)
 
 88 [Tetragon](https://tetragon.io/) TracingPolicies. 87 are ports of [Falco](https://falco.org/) rules, one is an addition. Each has a script that sets it off, a harmless lookalike that must not, and a note on how close it comes to the Falco rule.
 
@@ -16,7 +17,7 @@ You need Kubernetes and Tetragon 1.8. `npm-install-network-tool` also needs `--p
 ```sh
 helm install tetragon cilium/tetragon -n kube-system --set-string tetragon.extraArgs.parents-map-enabled=true \
   --set-string 'tetragon.exportDenyList=\{"health_check":true\}'
-helm install falco-ports oci://ghcr.io/pkalin/charts/tetragon-falco-ports --version 0.1.0
+helm install falco-ports oci://ghcr.io/pkalin/charts/tetragon-falco-ports --version 0.1.1
 ```
 
 The chart installs 18 of the 24 `stable` policies. The other categories, single policies, and the addresses, ports and namespaces of the templates are values, see [chart/README.md](chart/README.md). Without Helm, take the files of a release tag: `kubectl apply -f policies/stable/`.

@@ -3,7 +3,7 @@ name: tetragon-falco-ports
 description: Falco rules as Tetragon TracingPolicies. Needs Tetragon 1.8 in the cluster.
 type: application
 # Set by the release from the tag.
-version: 0.1.0
+version: 0.1.1
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/pkalin/tetragon-falco-ports
 sources:
@@ -11,3 +11,11 @@ sources:
 keywords: [tetragon, falco, ebpf, runtime-security]
 annotations:
   artifacthub.io/license: Apache-2.0
+  artifacthub.io/category: security
+  artifacthub.io/links: |
+    - name: Coverage of each Falco rule
+      url: https://github.com/pkalin/tetragon-falco-ports/blob/main/docs/coverage.md
+    - name: Test results
+      url: https://github.com/pkalin/tetragon-falco-ports/blob/main/docs/results.md
+    - name: support
+      url: https://github.com/pkalin/tetragon-falco-ports/issues
