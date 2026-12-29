@@ -27,6 +27,7 @@ jobs:
           set -euo pipefail
           hack/release-notes.sh "$GITHUB_REF_NAME"
           test "$(helm show chart chart | sed -n 's/^version: //p')" = "${GITHUB_REF_NAME#v}"
+      - uses: oras-project/setup-oras@7aaaa39a92a58d993bf61fb110ec1fe52ce4b965 # v2.0.5
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       - name: Log in to ghcr.io
         env:
@@ -49,6 +50,16 @@ jobs:
           cosign sign --yes "${repo}/${name}@${digest}"
           cosign verify "${repo}/${name}@${digest}" --certificate-identity "$IDENTITY" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com
+      # Artifact Hub reads this from a tag of its own and marks the repository as a verified publisher.
+      - name: Push the Artifact Hub metadata
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          oras login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+          oras push "ghcr.io/${GITHUB_REPOSITORY_OWNER}/charts/tetragon-falco-ports:artifacthub.io" \
+            --config /dev/null:application/vnd.cncf.artifacthub.config.v1+yaml \
+            artifacthub-repo.yml:application/vnd.cncf.artifacthub.repository-metadata.layer.v1.yaml
 
   release:
     needs: chart

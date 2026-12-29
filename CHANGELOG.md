@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor version can rename policies or change what they report.
 
+## [0.1.1] - 2026-12-29
+
+The policies are the same as in 0.1.0.
+
+### Changed
+
+- The chart says what Artifact Hub shows about it: the security category and links to the coverage table, the test results and the issues.
+
 ## [0.1.0] - 2026-12-23
 
 First release, tested on Tetragon 1.8.0.
