@@ -37,7 +37,7 @@ jobs:
           cluster=true
           # On a schedule or by hand there is no base, and everything runs.
           if [ -n "$BASE" ] && files="$(git diff --no-renames --name-only "$BASE...HEAD")" && [ -n "$files" ]; then
-            skip='^(docs/|results/|[^/]*\.md$|chart/README\.md$|chart/Chart\.yaml$|LICENSE$|NOTICE$|cliff\.toml$|artifacthub-repo\.yml$)'
+            skip='^(docs/|results/|[^/]*\.md$|chart/README\.md$|chart/Chart\.yaml$|LICENSE$|NOTICE$|cliff\.toml$|artifacthub-repo\.yml$|\.github/workflows/(release|pr-title|codeql|scorecard)\.yml$)'
             grep -qvE "$skip" <<<"$files" || cluster=false
           fi
           echo "cluster=$cluster" | tee -a "$GITHUB_OUTPUT"
