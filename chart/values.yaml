@@ -1,3 +1,8 @@
+# Where Tetragon runs. An install or upgrade stops if the version found there is older than 1.8. Nothing is checked
+# when no version can be read, with helm template, or when this is empty. Helm needs the right to list DaemonSets in
+# that namespace: without it the install fails, so set this to "" then.
+tetragonNamespace: kube-system
+
 # Which folders of policies/ to install.
 categories:
   stable: true

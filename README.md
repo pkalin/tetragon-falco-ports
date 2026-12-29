@@ -17,7 +17,7 @@ You need Kubernetes and Tetragon 1.8. `npm-install-network-tool` also needs `--p
 ```sh
 helm install tetragon cilium/tetragon -n kube-system --set-string tetragon.extraArgs.parents-map-enabled=true \
   --set-string 'tetragon.exportDenyList=\{"health_check":true\}'
-helm install falco-ports oci://ghcr.io/pkalin/charts/tetragon-falco-ports --version 0.1.1
+helm install falco-ports oci://ghcr.io/pkalin/charts/tetragon-falco-ports --version 0.1.2
 ```
 
 The chart installs 18 of the 24 `stable` policies. The other categories, single policies, and the addresses, ports and namespaces of the templates are values, see [chart/README.md](chart/README.md). Without Helm, take the files of a release tag: `kubectl apply -f policies/stable/`.

@@ -1,3 +1,4 @@
+{{- include "ports.checkTetragon" . }}
 {{- $ports := .Files.Get "ports.yaml" | fromYaml }}
 {{- range $name, $_ := .Values.policies }}
   {{- if not (hasKey $ports $name) }}{{ fail (printf "policies.%s: there is no such policy" $name) }}{{ end }}

@@ -3,7 +3,10 @@ name: tetragon-falco-ports
 description: Falco rules as Tetragon TracingPolicies. Needs Tetragon 1.8 in the cluster.
 type: application
 # Set by the release from the tag.
-version: 0.1.1
+version: 0.1.2
+# The Tetragon the policies were tested on. The chart does not install it.
+appVersion: "1.8.0"
+icon: https://raw.githubusercontent.com/pkalin/tetragon-falco-ports/main/docs/icon.png
 kubeVersion: ">=1.25.0-0"
 home: https://github.com/pkalin/tetragon-falco-ports
 sources:

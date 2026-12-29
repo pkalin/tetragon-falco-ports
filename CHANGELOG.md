@@ -2,6 +2,15 @@
 
 Versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor version can rename policies or change what they report.
 
+## [0.1.2] - 2026-12-29
+
+The policies are the same as in 0.1.0.
+
+### Added
+
+- `helm install` and `helm upgrade` stop when the Tetragon in `tetragonNamespace` (default `kube-system`) is older than 1.8. A version that cannot be read passes, and `helm template` checks nothing. Helm needs the right to list DaemonSets in that namespace; set `tetragonNamespace` to `""` if it has none.
+- The chart has an icon, and `appVersion` says which Tetragon the policies were tested on.
+
 ## [0.1.1] - 2026-12-29
 
 The policies are the same as in 0.1.0.
