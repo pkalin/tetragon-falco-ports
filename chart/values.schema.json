@@ -9,6 +9,9 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "tetragonNamespace": {
+      "type": "string"
+    },
     "global": {
       "type": "object"
     },

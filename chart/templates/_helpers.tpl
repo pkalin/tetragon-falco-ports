@@ -29,3 +29,30 @@
   {{- and (index $v.categories .category) (not $needs) (or (not $slow) $v.openFilePolicies) | ternary "true" "false" -}}
 {{- end -}}
 {{- end -}}
+
+{{/* The version of Tetragon, read from the image of its agent. Takes a list of DaemonSets. Empty when none of them says it. */}}
+{{- define "ports.tetragonVersion" -}}
+{{- $found := "" -}}
+{{- range . }}
+  {{- if eq (dig "metadata" "labels" "app.kubernetes.io/name" "" .) "tetragon" }}
+    {{- range (dig "spec" "template" "spec" "containers" (list) .) }}
+      {{- if eq .name "tetragon" }}
+        {{- $tag := regexFind ":v?[0-9]+\\.[0-9]+\\.[0-9]+" (.image | splitList "@" | first) }}
+        {{- if $tag }}{{ $found = $tag | trimPrefix ":" | trimPrefix "v" }}{{ end }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- $found -}}
+{{- end -}}
+
+{{/* Stops an install on a Tetragon that is known to be too old. An unknown version passes, as does helm template. */}}
+{{- define "ports.checkTetragon" -}}
+{{- if .Values.tetragonNamespace }}
+  {{- $list := lookup "apps/v1" "DaemonSet" .Values.tetragonNamespace "" }}
+  {{- $version := include "ports.tetragonVersion" (dig "items" (list) $list) }}
+  {{- if and $version (semverCompare "<1.8.0" $version) }}
+    {{- fail (printf "Tetragon %s runs in the namespace %s, the policies need 1.8 or newer. Set tetragonNamespace to \"\" to install anyway." $version .Values.tetragonNamespace) }}
+  {{- end }}
+{{- end }}
+{{- end -}}
